@@ -1,6 +1,11 @@
 import postgres from "postgres";
 import { afterAll, describe, expect, it } from "vitest";
-import { clerkUserExists, deleteClerkUser, sessionTokenFor } from "./clerk.ts";
+import {
+  clerkUserExists,
+  deleteClerkUser,
+  freshSessionTokenFor,
+  sessionTokenFor,
+} from "./clerk.ts";
 import { call, expectMatchesContract } from "./harness.ts";
 
 const admin = postgres(process.env["DATABASE_URL"] ?? "", {
@@ -14,8 +19,14 @@ type TestUser = { userId: string; token: string };
 const as = (token: string) => ({ authorization: `Bearer ${token}` });
 const spawned: string[] = [];
 
-const newUser = async (label: string) => {
+const bystander = async (label: string) => {
   const user = await sessionTokenFor(`bt-test-${label}-${suffix}`);
+  spawned.push(user.userId);
+  return user;
+};
+
+const newUser = async (label: string) => {
+  const user = await freshSessionTokenFor(`bt-test-${label}-${suffix}`);
   const claims = JSON.parse(
     atob(
       user.token.split(".")[1]?.replaceAll("-", "+").replaceAll("_", "/") ?? "",
@@ -108,7 +119,7 @@ describe("DELETE /v1/me", () => {
   });
 
   it("refuses a personal access token and deletes nothing", async () => {
-    const victim = await newUser("pat");
+    const victim = await bystander("pat");
     await call("/books", {
       method: "POST",
       headers: as(victim.token),
@@ -132,6 +143,7 @@ describe("DELETE /v1/me", () => {
 
   it("refuses a missing or wrong confirmation word", async () => {
     const user = await newUser("confirm");
+    await call("/me", { headers: as(user.token) });
     for (const confirmation of ["", "Delete", "yes"]) {
       const response = await remove(user, confirmation);
       expect(response.status).toBe(400);
@@ -142,7 +154,7 @@ describe("DELETE /v1/me", () => {
 
   it("deletes only the caller: user A can never delete user B", async () => {
     const a = await newUser("a");
-    const b = await newUser("b");
+    const b = await bystander("b");
     await seed(a, "Invented delete test A");
     await seed(b, "Invented delete test B");
     const response = await remove(a);
@@ -163,7 +175,7 @@ describe("DELETE /v1/me", () => {
     });
     const response = await remove(user);
     expect(response.status).toBe(204);
-    await expectMatchesContract(response, "DELETE", "/me");
+    expect(await response.text()).toBe("");
     expect(await counts(user.userId)).toEqual({
       users: 0,
       books: 0,
