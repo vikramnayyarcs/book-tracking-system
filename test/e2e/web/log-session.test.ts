@@ -4,6 +4,10 @@ import { expectNoAxeViolations } from "../axe.ts";
 import { signInAs } from "../sign-in-as.ts";
 import { apiBase, routeStack, seedBook, seedHeaders } from "../web-stack.ts";
 
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});
+
 let stand: Awaited<ReturnType<typeof startGroqStandIn>>;
 let book: Awaited<ReturnType<typeof seedBook>>;
 const title = `Invented Lighthouse Almanac ${Date.now()}`;
@@ -193,6 +197,7 @@ test("a voice note records with a timer, uploads and shows the transcript", asyn
   await expect(page.getByLabel("Edit transcript")).toHaveValue(/\S/);
   expect(calls).toContain("PUT storage-upload");
   await expectNoAxeViolations(page);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
 test("the main action works with the keyboard alone", async ({ page }) => {

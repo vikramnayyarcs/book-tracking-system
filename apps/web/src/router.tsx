@@ -45,10 +45,36 @@ const searchRoute = createRoute({
   ),
 });
 
+const askRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/ask",
+  component: lazyRouteComponent(() =>
+    import("./routes/ask.tsx").then((m) => ({ default: m.AskPage })),
+  ),
+});
+
+const activityRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/activity",
+  component: lazyRouteComponent(() =>
+    import("./routes/activity.tsx").then((m) => ({ default: m.ActivityPage })),
+  ),
+});
+
 const settingsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/settings",
   component: SettingsPage,
+});
+
+const logReadingRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/log",
+  component: lazyRouteComponent(() =>
+    import("./routes/log-reading.tsx").then((m) => ({
+      default: m.LogReadingPage,
+    })),
+  ),
 });
 
 const logRoute = createRoute({
@@ -108,7 +134,10 @@ export const router = createRouter({
     appRoute.addChildren([
       shelfRoute,
       searchRoute,
+      askRoute,
+      activityRoute,
       settingsRoute,
+      logReadingRoute,
       logRoute,
       addBookRoute,
       bookRoute,

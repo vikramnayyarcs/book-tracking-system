@@ -25,12 +25,37 @@ export function useBookInsights(id: string) {
   });
 }
 
-export function useBookReview(id: string, enabled: boolean) {
+const SUMMARY_POLLS = 10;
+const SUMMARY_POLL_MS = 3000;
+
+export function useBookReview(
+  id: string,
+  enabled: boolean,
+  waitForSummary = false,
+) {
   return useQuery({
     queryKey: ["books", id, "review"],
     enabled,
     queryFn: async () =>
       unwrap(await api.GET("/books/{id}/review", { params: { path: { id } } })),
+    refetchInterval: (query) =>
+      waitForSummary &&
+      query.state.data?.summary == null &&
+      query.state.dataUpdateCount < SUMMARY_POLLS
+        ? SUMMARY_POLL_MS
+        : false,
+  });
+}
+
+export function useRegenerateSummary(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () =>
+      unwrap(
+        await api.POST("/books/{id}/summary", { params: { path: { id } } }),
+      ),
+    onSuccess: (review) =>
+      queryClient.setQueryData(["books", id, "review"], review),
   });
 }
 
@@ -89,13 +114,14 @@ export async function uploadFinishPhoto(bookId: string, file: File) {
       body: { extension },
     }),
   );
+  await putSignedPhoto(signed.uploadUrl, file);
+}
+
+export async function putSignedPhoto(uploadUrl: string, file: File) {
   const form = new FormData();
   form.set("cacheControl", "3600");
   form.set("", file);
-  const response = await fetch(signed.uploadUrl, {
-    method: "PUT",
-    body: form,
-  });
+  const response = await fetch(uploadUrl, { method: "PUT", body: form });
   if (!response.ok) throw new ApiError("The photo did not upload. Try again.");
 }
 

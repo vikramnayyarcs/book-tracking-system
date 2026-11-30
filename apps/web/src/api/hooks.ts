@@ -18,6 +18,21 @@ export function useSearch(q: string) {
   });
 }
 
+export function useActivity(year: number) {
+  return useQuery({
+    queryKey: ["activity", year],
+    queryFn: async () =>
+      unwrap(await api.GET("/activity", { params: { query: { year } } })),
+  });
+}
+
+export function useStats() {
+  return useQuery({
+    queryKey: ["stats"],
+    queryFn: async () => unwrap(await api.GET("/stats")),
+  });
+}
+
 export function useReadingBooks() {
   return useQuery({
     queryKey: ["books", "reading"],
