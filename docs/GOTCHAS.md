@@ -162,3 +162,11 @@ Fix: round-trip `encryptPayload` directly in the test, and use MSW only to check
 ## 2026-11-26: navigating away while routed API calls run fails the test
 
 **A test that loaded `/books/<id>` and then at once called `page.goto` to `/finish` cancelled the first page's API calls mid-flight, so the `routeStack` handler's `route.fulfill` threw "Fetch response has been disposed" and failed the test.** Go straight to the page under test (`openBook(page, id, "/finish")`) instead of loading one page and leaving it before its requests finish. The same handler also throws `route.fetch: Test ended.` when a test finishes while the app still has a request in flight, so every web test file that calls `routeStack` runs `page.unrouteAll({ behavior: "ignoreErrors" })` in `afterEach`.
+
+## 2026-11-30: API tests could not get a freshly verified Clerk session
+
+**Sessions made with the Backend API (`POST /sessions`) carry `fva: [99999, -1]`, so `DELETE /v1/me` always answered 403 `reverification_required`.** `freshSessionTokenFor` in `test/api/clerk.ts` signs in with a sign-in ticket through the dev frontend API (the same path `@clerk/testing` uses), which gives `fva: [0, -1]`. Clerk allows only a few ticket sign-ins per 10 minutes (429, `retry-after 600`), so use it only for users that call an endpoint needing a fresh session; other users keep `sessionTokenFor`.
+
+## 2026-11-30: Node `fetch` ignores the cloud session proxy
+
+**In a cloud session, Node's built-in `fetch` fails with `getaddrinfo ENOTFOUND` for allowed hosts, because it does not read `HTTPS_PROXY` by default.** Run Node with `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt`, and `NO_PROXY=127.0.0.1,localhost` so calls to the local stack skip the proxy. CI has no proxy and needs none of this.
