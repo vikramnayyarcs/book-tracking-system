@@ -178,3 +178,5 @@ Fix: round-trip `encryptPayload` directly in the test, and use MSW only to check
 ## 2026-12-01: sign-out deleted the service worker precache
 
 **`clearDeviceData` deleted every Cache Storage entry, including the Workbox precache, so after sign-out the active service worker had no app shell and the PWA could not open offline until the next deploy.** It now deletes every cache except names containing `precache`; `runtimeCaching` is empty, so nothing else is cached. The e2e test in `test/e2e/web/shell.test.ts` checks it.
+
+**Postgres full-text search with the `english` config treats an unbroken Japanese or Chinese run as one token, so a word inside it never matches.** `searchVault` in `packages/core/src/search.ts` adds a `strpos` substring match when the query contains Han, Hiragana or Katakana, and builds the snippet in TypeScript because `ts_headline` finds nothing there.

@@ -70,6 +70,32 @@ describe("search", () => {
     expect(body.items[0]?.snippet).toContain("[");
   });
 
+  it("finds a word inside an unbroken Japanese run", async () => {
+    const bookId = await makeBook(alice);
+    await call("/sessions", {
+      method: "POST",
+      headers: as(alice),
+      json: {
+        id: crypto.randomUUID(),
+        bookId,
+        date: "2026-03-02",
+        noteText: "時間の感覚が変わる。",
+      },
+    });
+    const response = await call(`/search?q=${encodeURIComponent("時間")}`, {
+      headers: as(alice),
+    });
+    const body = (await response.json()) as {
+      items: { kind: string; snippet: string }[];
+    };
+    expect(body.items.map((i) => i.kind)).toEqual(["session"]);
+    expect(body.items[0]?.snippet).toContain("[時間]");
+    const other = await call(`/search?q=${encodeURIComponent("時間")}`, {
+      headers: as(bob),
+    });
+    expect(((await other.json()) as { items: unknown[] }).items).toEqual([]);
+  });
+
   it("rejects an empty query and a missing token", async () => {
     const empty = await call("/search?q=", { headers: as(alice) });
     expect(empty.status).toBe(400);
