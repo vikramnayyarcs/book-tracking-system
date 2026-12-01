@@ -61,3 +61,27 @@ test("the header shows the reader's avatar and a menu with Sign out", async ({
   await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
 });
+
+test("signing out keeps the service worker precache so the app shell opens offline", async ({
+  page,
+}) => {
+  await signInAs(page, "bt-test-alice");
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await expect
+    .poll(() =>
+      page.evaluate(async () =>
+        (await caches.keys()).some((name) => name.includes("precache")),
+      ),
+    )
+    .toBe(true);
+
+  await page
+    .getByRole("banner")
+    .getByRole("button", { name: "Account menu" })
+    .click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
+
+  const names = await page.evaluate(() => caches.keys());
+  expect(names.some((name) => name.includes("precache"))).toBe(true);
+});
