@@ -3,6 +3,7 @@ import { expectNoAxeViolations } from "../axe.ts";
 import { signInAs } from "../sign-in-as.ts";
 import {
   apiBase,
+  fulfillJson,
   routeStack,
   seedBook,
   seedHeaders,
@@ -121,16 +122,18 @@ test("pages per session shows an empty state without page numbers", async ({
   await routeStack(page);
   await signInAs(page, "bt-test-alice");
   await page.route(`${apiBase}/v1/stats*`, async (route) => {
-    const response = await route.fetch();
-    const body = (await response.json()) as Record<string, unknown>;
-    await route.fulfill({
-      response,
-      json: { ...body, pagesPerSession: [] },
+    await fulfillJson(route, 200, {
+      timeZone: "UTC",
+      entriesPerWeek: [],
+      booksFinishedPerMonth: [{ month: "2026-12", count: 0 }],
+      voiceMinutesPerMonth: [],
+      pagesPerSession: [],
+      perBook: [],
+      ratings: [1, 2, 3, 4, 5].map((rating) => ({ rating, count: 0 })),
+      booksByStatus: { reading: 0, finished: 0, abandoned: 0 },
     });
   });
   await page.goto("/activity");
-  await expect(
-    page.getByText("Add page numbers when you log a session"),
-  ).toBeVisible();
+  await expect(page.getByText("Add page numbers to a session")).toBeVisible();
   await expectNoAxeViolations(page);
 });

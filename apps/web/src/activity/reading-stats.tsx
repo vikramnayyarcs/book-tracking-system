@@ -137,7 +137,7 @@ export function ReadingStats() {
         <p className="text-base text-ink-muted">{pagesSummary(sessions)}</p>
         {sessions.length === 0 ? (
           <p className="text-base text-ink-muted">
-            Add page numbers when you log a session and they show up here.
+            Add page numbers to a session and they show up here.
           </p>
         ) : (
           <>
