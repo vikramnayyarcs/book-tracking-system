@@ -15,9 +15,9 @@ If the sign-in is not recent, Clerk asks the reader to sign in again.
 The server deletes the data of the reader.
 The server deletes the stored files of the reader.
 The server deletes the sign-in of the reader.
-The page tells the reader that the account is deleted.
-The reader pushes the Sign out button.
+The app clears the data on the device.
 The app shows the sign-in page.
+The sign-in page tells the reader that the account is deleted.
 If the device is offline, the buttons are off and the page tells the reader why.
 If the server has an error, the page shows a message and nothing is deleted.
 If the reader tries more than three times in one day, the page tells the reader to wait one day.

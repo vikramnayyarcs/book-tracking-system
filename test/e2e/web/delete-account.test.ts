@@ -92,7 +92,7 @@ test("export first downloads the zip", async ({ page }) => {
   await expect(page.getByText("Your export was downloaded.")).toBeVisible();
 });
 
-test("the reader deletes the account with the keyboard and signs out", async ({
+test("the reader deletes the account with the keyboard and lands on sign-in", async ({
   page,
 }) => {
   await openSection(page);
@@ -118,14 +118,12 @@ test("the reader deletes the account with the keyboard and signs out", async ({
   );
   await confirm(page);
   await page.keyboard.press("Enter");
-  await expect(
-    page.getByRole("heading", { name: "Your account is deleted" }),
-  ).toBeFocused();
+  await expect(page).toHaveURL(/\/sign-in\?deleted=1$/);
+  await expect(page.getByRole("status")).toContainText(
+    "Your account is deleted",
+  );
   await expectNoAxeViolations(page);
   expect(await clerkUserExists(userId)).toBe(false);
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/sign-in/);
 });
 
 test("the server limit shows a clear message", async ({ page }) => {

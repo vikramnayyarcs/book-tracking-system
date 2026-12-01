@@ -1,11 +1,12 @@
 import { DELETE_CONFIRMATION } from "@book-tracking-system/core/account";
-import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import {
   DeleteAccountError,
   useDeleteAccount,
 } from "../api/delete-account-hooks.ts";
 import { useExportVault } from "../api/export-hooks.ts";
-import { useSession } from "../auth/session.tsx";
+import { clearDeviceData } from "../clear-device-data.ts";
 import { Button } from "../ui/button.tsx";
 import { useOnline } from "../ui/online.ts";
 import { TextField } from "../ui/text-field.tsx";
@@ -18,54 +19,29 @@ const failureAdvice = {
   other: "Check your connection and try again.",
 } as const;
 
-function Result() {
-  const session = useSession();
-  const heading = useRef<HTMLHeadingElement>(null);
-  const [leaving, setLeaving] = useState(false);
-
-  useEffect(() => {
-    heading.current?.focus();
-  }, []);
-
-  const leave = () => {
-    setLeaving(true);
-    void session.signOut().catch(() => {
-      window.location.assign("/sign-in");
-    });
-  };
-
-  return (
-    <div role="status" className="flex flex-col gap-md">
-      <h3
-        ref={heading}
-        tabIndex={-1}
-        className="text-lg font-semibold outline-none"
-      >
-        Your account is deleted
-      </h3>
-      <p className="text-ink-muted">
-        Your books, notes, insights, photos and sign-in are gone for good. We
-        cannot get them back. Sign out to finish.
-      </p>
-      <div>
-        <Button variant="primary" isDisabled={leaving} onPress={leave}>
-          {leaving ? "Signing out" : "Sign out"}
-        </Button>
-      </div>
-    </div>
-  );
-}
-
 export function DeleteAccount() {
   const online = useOnline();
   const exportVault = useExportVault();
   const deleteAccount = useDeleteAccount();
+  const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [word, setWord] = useState("");
   const confirmed = word.trim().toLowerCase() === DELETE_CONFIRMATION;
 
+  useEffect(() => {
+    if (deleteAccount.isSuccess) {
+      void clearDeviceData(queryClient).finally(() => {
+        window.location.assign("/sign-in?deleted=1");
+      });
+    }
+  }, [deleteAccount.isSuccess, queryClient]);
+
   if (deleteAccount.isSuccess) {
-    return <Result />;
+    return (
+      <p role="status" className="text-ink-muted">
+        Your account is deleted. Signing you out.
+      </p>
+    );
   }
 
   const failure =

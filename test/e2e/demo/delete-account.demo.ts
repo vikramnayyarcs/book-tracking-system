@@ -46,11 +46,10 @@ test("demo: delete your account", async ({ page }) => {
     await page
       .getByRole("button", { name: "Delete my account for good" })
       .click();
-    await expect(
-      page.getByRole("heading", { name: "Your account is deleted" }),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Sign out" }).click();
-    await expect(page).toHaveURL(/\/sign-in/);
+    await expect(page).toHaveURL(/\/sign-in\?deleted=1$/);
+    await expect(page.getByRole("status")).toContainText(
+      "Your account is deleted",
+    );
   } finally {
     await deleteClerkUser(userId);
   }
