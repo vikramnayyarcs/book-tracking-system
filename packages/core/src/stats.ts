@@ -2,6 +2,7 @@ import type { Sql } from "./api/db.ts";
 
 const WEEKS = 12;
 const MONTHS = 12;
+const SESSIONS = 20;
 
 export const getStats = async (sql: Sql, now: Date) => {
   const zone = await sql<{ time_zone: string }[]>`
@@ -65,6 +66,18 @@ export const getStats = async (sql: Sql, now: Date) => {
     order by m
   `;
 
+  const pages = await sql<{ date: string; pages: number }[]>`
+    select date, pages from (
+      select date::text as date, created_at, id,
+             (page_to - page_from + 1)::int as pages
+      from app.sessions
+      where page_from is not null and page_to is not null
+      order by date desc, created_at desc, id desc
+      limit ${SESSIONS}
+    ) recent
+    order by date, created_at, id
+  `;
+
   const perBook = await sql<
     { book_id: string; title: string; insights: number; quotes: number }[]
   >`
@@ -105,6 +118,7 @@ export const getStats = async (sql: Sql, now: Date) => {
       month: r.month,
       minutes: Math.round((r.seconds / 60) * 10) / 10,
     })),
+    pagesPerSession: pages.map((r) => ({ date: r.date, pages: r.pages })),
     perBook: perBook.map((r) => ({
       bookId: r.book_id,
       title: r.title,
