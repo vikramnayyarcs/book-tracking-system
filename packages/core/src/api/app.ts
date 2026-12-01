@@ -275,23 +275,22 @@ export const createApp = (deps: ApiDeps) => {
     } else {
       try {
         await next();
-      } catch (error) {
-        if (error instanceof AccountDeletedError) {
+        if (c.error instanceof AccountDeletedError) {
           c.res = problemResponse(
             401,
             "unauthorized",
             "Missing or invalid token",
             requestId,
           );
-        } else {
-          errorName = error instanceof Error ? error.name : "UnknownError";
-          c.res = problemResponse(
-            500,
-            "internal_error",
-            "Internal error",
-            requestId,
-          );
         }
+      } catch (error) {
+        errorName = error instanceof Error ? error.name : "UnknownError";
+        c.res = problemResponse(
+          500,
+          "internal_error",
+          "Internal error",
+          requestId,
+        );
       }
     }
     c.res.headers.set(REQUEST_ID_HEADER, requestId);
