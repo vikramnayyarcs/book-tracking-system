@@ -20,7 +20,13 @@ export async function clearDeviceData(queryClient: QueryClient) {
     tasks.push(
       caches
         .keys()
-        .then((names) => Promise.all(names.map((name) => caches.delete(name)))),
+        .then((names) =>
+          Promise.all(
+            names
+              .filter((name) => !name.includes("precache"))
+              .map((name) => caches.delete(name)),
+          ),
+        ),
     );
   }
   await Promise.all(tasks);
