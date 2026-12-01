@@ -47,17 +47,15 @@ test("the empty shelf Add a book link routes without a page load", async ({
   await expectNoAxeViolations(page);
 
   await page.evaluate(() => {
-    (window as unknown as { routed: boolean }).routed = true;
+    Reflect.set(globalThis, "routed", true);
   });
   await page.getByRole("link", { name: "Add a book" }).click();
   await expect(page).toHaveURL(/\/books\/new$/);
   await expect(
     page.getByRole("heading", { level: 1, name: "Add a book" }),
   ).toBeVisible();
-  expect(
-    await page.evaluate(
-      () => (window as unknown as { routed?: boolean }).routed,
-    ),
-  ).toBe(true);
+  expect(await page.evaluate(() => Reflect.get(globalThis, "routed"))).toBe(
+    true,
+  );
   await expectNoAxeViolations(page);
 });
