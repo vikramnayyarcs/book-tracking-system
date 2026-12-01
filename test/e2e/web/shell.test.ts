@@ -23,6 +23,31 @@ test("the signed-in column uses the phone's width", async ({ page }) => {
   expect(main?.width ?? 0).toBeGreaterThan(300);
 });
 
+test("all five tabs fit a 390px phone without sideways scroll", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signInAs(page, "bt-test-alice");
+  await page.goto("/activity");
+
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await expect(nav.getByRole("link")).toHaveCount(5);
+  const doc = await page.evaluate<number>(
+    "document.documentElement.scrollWidth",
+  );
+  const view = await page.evaluate<number>(
+    "document.documentElement.clientWidth",
+  );
+  const list = await page.evaluate<number[]>(
+    "(() => { const l = document.querySelector('nav[aria-label=Main] ul'); return [l.scrollWidth, l.clientWidth]; })()",
+  );
+  expect(doc).toBeLessThanOrEqual(view);
+  expect(list[0]).toBeLessThanOrEqual(list[1] ?? 0);
+  const last = await nav.getByRole("link", { name: "Settings" }).boundingBox();
+  expect((last?.x ?? 0) + (last?.width ?? 0)).toBeLessThanOrEqual(390);
+  await expectNoAxeViolations(page);
+});
+
 test("settings opens from the navigation", async ({ page }) => {
   await signInAs(page, "bt-test-alice");
 
