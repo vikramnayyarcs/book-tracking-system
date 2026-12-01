@@ -36,3 +36,15 @@ Until the budget exists:
 - The WAF limit is per IP, so a user with several IPs can get around it.
 - Revisit sooner if Groq spend or token-limit errors rise during the pilot.
 - Follow-up work is tracked in a separate issue that refers to this ADR. Issue #189 stays open until the budget ships.
+
+## Implementation (issue #200)
+
+Built as decided. The numbers the owner did not change from "about £5 each":
+
+- Budget: 500 pence a month on both Free and Plus (`PLANS.*.aiBudgetPence` in `packages/core/src/plans.ts`). Plus has a bigger voice and vault offer, but the same AI spend cap. Change the numbers there to split the tiers later.
+- Spend is estimated from the tokens in `app.usage`, priced at 25p per million input tokens and 100p per million output tokens (`AI_PRICE_PENCE_PER_MILLION_TOKENS`). These are deliberately high for the cheapest models, so the cap errs on the safe side. Revisit them when the model changes.
+- The month is the UTC calendar month, the same as the other usage counters.
+- Checked before: photo OCR, reflections, and `/sessions/{id}/process` (typed and voice notes; voice also still has its own minute limits). `/ask` keeps its question limit and is not checked against the budget.
+- Refusal: `403` problem with code `tier_limit_reached` and detail `ai_budget_reached`. The OCR route also deletes the uploaded photo when it refuses.
+- OCR now records its tokens in `app.usage`.
+- A call that is already running when the budget is crossed finishes, so spend can go over the budget by one call.
