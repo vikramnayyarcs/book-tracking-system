@@ -1,7 +1,7 @@
 import { AiError, type SpeechToText, type TextModel } from "./ai/types.ts";
 import { extractInsights } from "./ai/insights.ts";
 import type { Sql } from "./api/db.ts";
-import { mayTranscribe } from "./limits.ts";
+import { mayTranscribe, mayUseAi } from "./limits.ts";
 import { PLANS, type Tier } from "./plans.ts";
 import type { ObjectStore } from "./api/storage.ts";
 import {
@@ -22,6 +22,8 @@ export type ProcessInfo = {
   voiceSecondsUsed: number;
   booksWithVoice: number;
   bookHasOtherVoice: boolean;
+  aiInputTokens: number;
+  aiOutputTokens: number;
 };
 
 export const MAX_AUDIO_BYTES_PER_SECOND = 64 * 1024;
@@ -36,6 +38,16 @@ const STARTABLE = ["draft", "uploaded", "failed"];
 export const planProcessing = (info: ProcessInfo, tier: Tier) => {
   if (!STARTABLE.includes(info.status)) {
     return { kind: "conflict" } as const;
+  }
+  const budget = mayUseAi({
+    tier,
+    usage: {
+      aiInputTokens: info.aiInputTokens,
+      aiOutputTokens: info.aiOutputTokens,
+    },
+  });
+  if (!budget.allowed) {
+    return { kind: "denied", reason: budget.reason } as const;
   }
   if (info.noteText !== null && info.noteText.trim() !== "") {
     return { kind: "ready", transcribe: false } as const;
@@ -67,6 +79,8 @@ type InfoRow = {
   voice_seconds: number;
   books_with_voice: number;
   book_has_other_voice: boolean;
+  ai_input_tokens: string;
+  ai_output_tokens: string;
 };
 
 export const loadProcessInfo = async (sql: Sql, id: string) => {
@@ -80,7 +94,13 @@ export const loadProcessInfo = async (sql: Sql, id: string) => {
         where note_source = 'voice' and status = 'ready')::int as books_with_voice,
       exists (select 1 from app.sessions o
         where o.book_id = s.book_id and o.id <> s.id
-          and o.note_source = 'voice' and o.status = 'ready') as book_has_other_voice
+          and o.note_source = 'voice' and o.status = 'ready') as book_has_other_voice,
+      coalesce((select ai_input_tokens from app.usage
+        where month = date_trunc('month', now() at time zone 'UTC')::date), 0)::text
+        as ai_input_tokens,
+      coalesce((select ai_output_tokens from app.usage
+        where month = date_trunc('month', now() at time zone 'UTC')::date), 0)::text
+        as ai_output_tokens
     from app.sessions s join app.books b on b.id = s.book_id
     where s.id = ${id}
   `;
@@ -99,6 +119,8 @@ export const loadProcessInfo = async (sql: Sql, id: string) => {
         voiceSecondsUsed: row.voice_seconds,
         booksWithVoice: row.books_with_voice,
         bookHasOtherVoice: row.book_has_other_voice,
+        aiInputTokens: Number(row.ai_input_tokens),
+        aiOutputTokens: Number(row.ai_output_tokens),
       } satisfies ProcessInfo);
 };
 

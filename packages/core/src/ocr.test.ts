@@ -122,6 +122,9 @@ describe("readQuotePhoto", () => {
       "photo-1",
     );
     expect(result.status).toBe("ok");
+    expect(result.status === "ok" && result.usage.inputTokens).toBeGreaterThan(
+      0,
+    );
     expect(removed).toEqual([quotePhotoPath("user-a", "photo-1")]);
     expect(stored.size).toBe(0);
   });

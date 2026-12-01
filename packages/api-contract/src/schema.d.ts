@@ -277,7 +277,7 @@ export interface paths {
         put?: never;
         /**
          * Transcribe (voice only) and extract insights in the background
-         * @description Returns 202 at once. The session moves through `transcribing` (voice only) and `extracting` to `ready`, or to `failed` with an `errorCode`. Clients poll `GET /sessions/{id}`. A failed session can be processed again.
+         * @description Returns 202 at once. The session moves through `transcribing` (voice only) and `extracting` to `ready`, or to `failed` with an `errorCode`. Clients poll `GET /sessions/{id}`. A failed session can be processed again. A user who has used the month's AI budget (about £5 on every tier, priced from recorded tokens) gets 403 `tier_limit_reached` with detail `ai_budget_reached`; the budget resets on the first day of the month (UTC).
          */
         post: operations["processSession"];
         delete?: never;
@@ -300,7 +300,7 @@ export interface paths {
         put?: never;
         /**
          * Ask 3 reflection questions for a stage, written from the reader's own notes
-         * @description Stage `mid` or `end`: questions come from the reader's own notes, so the book needs at least one session note or insight, else 422. Stage `recall` is for past books: 3 prompts that help the reader remember the book, written from the title and author only. If the book already has questions for the stage, they are returned with 200 and nothing new is generated.
+         * @description Stage `mid` or `end`: questions come from the reader's own notes, so the book needs at least one session note or insight, else 422. Stage `recall` is for past books: 3 prompts that help the reader remember the book, written from the title and author only. If the book already has questions for the stage, they are returned with 200 and nothing new is generated. A user who has used the month's AI budget (about £5 on every tier, priced from recorded tokens) gets 403 `tier_limit_reached` with detail `ai_budget_reached`; the budget resets on the first day of the month (UTC).
          */
         post: operations["createBookReflections"];
         delete?: never;
@@ -583,7 +583,7 @@ export interface paths {
         put?: never;
         /**
          * Read the text lines of an uploaded page photo, then delete the photo
-         * @description The photo is deleted whether the reading succeeds or fails, so a failed reading needs a new photo.
+         * @description The photo is deleted whether the reading succeeds, fails or is refused for budget, so a failed reading needs a new photo. A user who has used the month's AI budget (about £5 on every tier, priced from recorded tokens) gets 403 `tier_limit_reached` with detail `ai_budget_reached`; the budget resets on the first day of the month (UTC).
          */
         post: operations["readQuotePhoto"];
         delete?: never;
@@ -1727,6 +1727,7 @@ export interface operations {
             };
             400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
             502: components["responses"]["Problem"];
@@ -2198,6 +2199,7 @@ export interface operations {
             };
             400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };

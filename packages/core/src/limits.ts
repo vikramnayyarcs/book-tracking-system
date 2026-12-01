@@ -1,4 +1,9 @@
-import { PLANS, WARNING_RATIO, type Tier } from "./plans.ts";
+import {
+  AI_PRICE_PENCE_PER_MILLION_TOKENS,
+  PLANS,
+  WARNING_RATIO,
+  type Tier,
+} from "./plans.ts";
 
 export type Usage = {
   voiceSeconds: number;
@@ -9,7 +14,8 @@ export type LimitReason =
   | "note_too_long"
   | "voice_book_limit"
   | "voice_minutes_limit"
-  | "vault_questions_limit";
+  | "vault_questions_limit"
+  | "ai_budget_reached";
 
 export type Decision =
   { allowed: true; warn: boolean } | { allowed: false; reason: LimitReason };
@@ -53,3 +59,19 @@ export const mayAskVault = (input: { tier: Tier; usage: Usage }) => {
 };
 
 export const maySummarize = (tier: Tier) => PLANS[tier].bookSummary;
+
+export type AiUsage = { aiInputTokens: number; aiOutputTokens: number };
+
+export const aiSpendPence = (usage: AiUsage) =>
+  (usage.aiInputTokens * AI_PRICE_PENCE_PER_MILLION_TOKENS.input +
+    usage.aiOutputTokens * AI_PRICE_PENCE_PER_MILLION_TOKENS.output) /
+  1_000_000;
+
+export const mayUseAi = (input: { tier: Tier; usage: AiUsage }) => {
+  const budget = PLANS[input.tier].aiBudgetPence;
+  const spent = aiSpendPence(input.usage);
+  if (spent >= budget) {
+    return deny("ai_budget_reached");
+  }
+  return allow(reaches(spent, budget));
+};
