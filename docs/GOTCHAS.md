@@ -2,6 +2,14 @@
 
 Log a trap the moment a debugging detour ends, so nobody (human or AI) hits it twice. Newest first.
 
+## 2026-12-01: a plain `<a href>` in the PWA reloads the whole app
+
+**The empty-shelf "Add a book" used `<a href="/books/new">`, so it did a full page load and dropped in-memory state; nothing failed, so only a QA run found it (#218).** Use the router `Link` for every in-app route, and prove it in Playwright by setting a `window` marker before the click and checking it survives.
+
+## 2026-12-01: a text "v" caret in the status select fails axe
+
+**The status select drew its caret as the text "v" inside the button, so the visible label ("Reading v") no longer matched the accessible name and axe reported `label-content-name-mismatch` on any shelf with books (#219).** Draw the caret as an `svg` with `aria-hidden`, never as text.
+
 ## 2026-11-21: Groq vision calls need `max_tokens` on the free tier
 **`qwen/qwen3.8-27b` counts a default of 2048 output tokens against a 1000 output-tokens-per-minute limit, so every vision call without `max_tokens` fails with 429 "Request too large", and input is capped at 7000 tokens a minute (about 5 page photos).**
 Fix: `groqVision` sends `max_tokens: 800`. The OCR eval script waits and retries on 429 because its three images together exceed the input limit. Also, Python `urllib` gets a Cloudflare 403 (code 1010) from `api.groq.com`; use Node `fetch` or curl.
