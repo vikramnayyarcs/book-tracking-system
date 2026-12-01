@@ -68,7 +68,8 @@ import {
   parseAsk,
   retrieveNotes,
 } from "../ask.ts";
-import { mayAskVault } from "../limits.ts";
+import { loadAiUsage, recordAiUsage } from "../ai-budget.ts";
+import { mayAskVault, mayUseAi } from "../limits.ts";
 import {
   deletePushSubscription,
   getNudgeSettings,
@@ -78,6 +79,16 @@ import {
   savePushSubscription,
   updateNudgeSettings,
 } from "../nudge.ts";
+import {
+  collectStoragePaths,
+  deleteUserRows,
+  isRecentlyVerified,
+  parseMeDelete,
+  recordDeletionAttempt,
+  removeUserObjects,
+  retryUntilDone,
+  type IdentityStore,
+} from "../account.ts";
 import { vapidPublicKeyToApplicationServerKey } from "../push.ts";
 import { searchBooks } from "../book-search.ts";
 import { lookupIsbn, normalizeIsbn } from "../isbn.ts";
@@ -128,6 +139,7 @@ export type ApiDeps = {
   db: Db;
   defaultTier: Tier;
   objects: ObjectStore;
+  identity: IdentityStore;
   fetch: typeof fetch;
   openLibraryUrl: string;
   speech: SpeechToText;
@@ -144,6 +156,7 @@ type Env = {
   Variables: {
     requestId: string;
     userId: string;
+    verifiedMinutesAgo: number | undefined;
     withUser: <T>(
       work: (sql: Sql) => Promise<T>,
     ) => Promise<{ result: T; tier: Tier }>;
@@ -172,6 +185,15 @@ const invalid = (detail: string, requestId: string) =>
     "Invalid request",
     requestId,
     detail,
+  );
+
+const aiBudgetResponse = (requestId: string, reason: string) =>
+  problemResponse(
+    403,
+    "tier_limit_reached",
+    "You have used this month's AI budget. It resets at the start of next month.",
+    requestId,
+    reason,
   );
 
 export const createApp = (deps: ApiDeps) => {
@@ -209,6 +231,10 @@ export const createApp = (deps: ApiDeps) => {
         );
       }
       c.set("userId", caller.userId);
+      c.set(
+        "verifiedMinutesAgo",
+        "verifiedMinutesAgo" in caller ? caller.verifiedMinutesAgo : undefined,
+      );
       c.set("withUser", (work) =>
         deps.db.asUser(caller.userId, deps.defaultTier, work),
       );
@@ -292,6 +318,63 @@ export const createApp = (deps: ApiDeps) => {
       updateNudgeSettings(sql, parsed.update, deps.now()),
     );
     return c.json({ id: c.var.userId, tier, ...result });
+  });
+
+  app.delete("/me", authenticated, async (c) => {
+    const requestId = c.get("requestId");
+    if (!deps.identity.configured) {
+      return problemResponse(
+        500,
+        "internal_error",
+        "Account deletion is not configured",
+        requestId,
+      );
+    }
+    if (!isRecentlyVerified(c.var.verifiedMinutesAgo)) {
+      return problemResponse(
+        403,
+        "reverification_required",
+        "Sign in again to delete your account",
+        requestId,
+      );
+    }
+    const body: unknown = await c.req.json().catch(() => undefined);
+    const parsed = parseMeDelete(body);
+    if (!parsed.ok) {
+      return invalid(parsed.detail, requestId);
+    }
+    const { result: allowed } = await c.var.withUser(recordDeletionAttempt);
+    if (!allowed) {
+      return problemResponse(
+        429,
+        "deletion_limit_reached",
+        "Too many deletion attempts today",
+        requestId,
+      );
+    }
+    const userId = c.var.userId;
+    try {
+      const { result: paths } = await c.var.withUser(async (sql) => {
+        const found = await collectStoragePaths(sql);
+        await deleteUserRows(sql);
+        return found;
+      });
+      await removeUserObjects(deps.objects, paths);
+      await retryUntilDone(() => deps.identity.deleteUser(userId));
+    } catch {
+      deps.logger.account({
+        event: "account_delete_failed",
+        userId,
+        at: new Date(deps.now()).toISOString(),
+      });
+      throw new Error("Account deletion did not finish");
+    }
+    deps.logger.account({
+      event: "account_deleted",
+      userId,
+      at: new Date(deps.now()).toISOString(),
+    });
+    return c.body(null, 204);
   });
 
   app.post("/push-subscriptions", authenticated, async (c) => {
@@ -614,6 +697,9 @@ export const createApp = (deps: ApiDeps) => {
         c.get("requestId"),
       );
     }
+    if (plan.kind === "denied" && plan.reason === "ai_budget_reached") {
+      return aiBudgetResponse(c.get("requestId"), plan.reason);
+    }
     if (plan.kind === "denied") {
       return problemResponse(
         403,
@@ -698,6 +784,11 @@ export const createApp = (deps: ApiDeps) => {
         "The book has no notes or insights to ask about yet",
         c.get("requestId"),
       );
+    }
+    const { result: spent, tier } = await c.var.withUser(loadAiUsage);
+    const budget = mayUseAi({ tier, usage: spent });
+    if (!budget.allowed) {
+      return aiBudgetResponse(c.get("requestId"), budget.reason);
     }
     let asked;
     try {
@@ -1026,6 +1117,12 @@ export const createApp = (deps: ApiDeps) => {
     if (!uuid.test(id)) {
       return notFound(c.get("requestId"));
     }
+    const { result: spent, tier } = await c.var.withUser(loadAiUsage);
+    const budget = mayUseAi({ tier, usage: spent });
+    if (!budget.allowed) {
+      await deps.objects.remove("photos", [quotePhotoPath(c.var.userId, id)]);
+      return aiBudgetResponse(c.get("requestId"), budget.reason);
+    }
     try {
       const result = await readQuotePhoto(deps, c.var.userId, id);
       if (result.status === "not_found") {
@@ -1034,6 +1131,7 @@ export const createApp = (deps: ApiDeps) => {
       if (result.status === "invalid") {
         return invalid(result.detail, c.get("requestId"));
       }
+      await c.var.withUser((sql) => recordAiUsage(sql, result.usage));
       return c.json({ lines: result.lines });
     } catch (error) {
       if (error instanceof AiError) {

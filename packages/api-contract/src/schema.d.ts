@@ -32,7 +32,8 @@ export interface paths {
         get: operations["getMe"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete the account and all its data for good. Needs a Clerk session token (a personal access token gets 403), a sign-in or reverification in the last 10 minutes, and the confirmation word; at most 3 attempts per day */
+        delete: operations["deleteMe"];
         options?: never;
         head?: never;
         /** Change nudge settings; send only the fields to change */
@@ -276,7 +277,7 @@ export interface paths {
         put?: never;
         /**
          * Transcribe (voice only) and extract insights in the background
-         * @description Returns 202 at once. The session moves through `transcribing` (voice only) and `extracting` to `ready`, or to `failed` with an `errorCode`. Clients poll `GET /sessions/{id}`. A failed session can be processed again.
+         * @description Returns 202 at once. The session moves through `transcribing` (voice only) and `extracting` to `ready`, or to `failed` with an `errorCode`. Clients poll `GET /sessions/{id}`. A failed session can be processed again. A user who has used the month's AI budget (about £5 on every tier, priced from recorded tokens) gets 403 `tier_limit_reached` with detail `ai_budget_reached`; the budget resets on the first day of the month (UTC).
          */
         post: operations["processSession"];
         delete?: never;
@@ -299,7 +300,7 @@ export interface paths {
         put?: never;
         /**
          * Ask 3 reflection questions for a stage, written from the reader's own notes
-         * @description Stage `mid` or `end`: questions come from the reader's own notes, so the book needs at least one session note or insight, else 422. Stage `recall` is for past books: 3 prompts that help the reader remember the book, written from the title and author only. If the book already has questions for the stage, they are returned with 200 and nothing new is generated.
+         * @description Stage `mid` or `end`: questions come from the reader's own notes, so the book needs at least one session note or insight, else 422. Stage `recall` is for past books: 3 prompts that help the reader remember the book, written from the title and author only. If the book already has questions for the stage, they are returned with 200 and nothing new is generated. A user who has used the month's AI budget (about £5 on every tier, priced from recorded tokens) gets 403 `tier_limit_reached` with detail `ai_budget_reached`; the budget resets on the first day of the month (UTC).
          */
         post: operations["createBookReflections"];
         delete?: never;
@@ -582,7 +583,7 @@ export interface paths {
         put?: never;
         /**
          * Read the text lines of an uploaded page photo, then delete the photo
-         * @description The photo is deleted whether the reading succeeds or fails, so a failed reading needs a new photo.
+         * @description The photo is deleted whether the reading succeeds, fails or is refused for budget, so a failed reading needs a new photo. A user who has used the month's AI budget (about £5 on every tier, priced from recorded tokens) gets 403 `tier_limit_reached` with detail `ai_budget_reached`; the budget resets on the first day of the month (UTC).
          */
         post: operations["readQuotePhoto"];
         delete?: never;
@@ -949,6 +950,13 @@ export interface components {
              */
             notReadingUntil: string | null;
         };
+        MeDelete: {
+            /**
+             * @description The word the user typed to confirm
+             * @enum {string}
+             */
+            confirmation: "delete";
+        };
         MeUpdate: {
             /** @description IANA time zone name */
             timeZone?: string;
@@ -1047,6 +1055,49 @@ export interface operations {
                 };
             };
             401: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    deleteMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MeDelete"];
+            };
+        };
+        responses: {
+            /** @description The account, its rows, its stored files and its sign-in are gone */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            /** @description A personal access token was used (insufficient_scope), or the session was not verified in the last 10 minutes (reverification_required) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Three deletion attempts in the last 24 hours (deletion_limit_reached) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             default: components["responses"]["Problem"];
         };
     };
@@ -1676,6 +1727,7 @@ export interface operations {
             };
             400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
             502: components["responses"]["Problem"];
@@ -2147,6 +2199,7 @@ export interface operations {
             };
             400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };

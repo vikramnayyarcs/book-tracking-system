@@ -62,6 +62,7 @@ module "grafana" {
   providers = {
     grafana.cloud = grafana.cloud
     grafana.sm    = grafana.sm
+    grafana.stack = grafana.stack
   }
 
   stack_slug        = var.grafana_stack_slug
@@ -69,6 +70,7 @@ module "grafana" {
   site_url          = module.site_dev.url
   web_url           = module.web_dev.url
   env               = "dev"
+  alert_email       = var.grafana_alert_email
   api_health_url    = var.workers_subdomain == "" ? "" : "https://${module.api_gateway.script_name}.${var.workers_subdomain}.workers.dev/v1/health"
 }
 
@@ -108,6 +110,7 @@ resource "supabase_edge_function_secrets" "api" {
     ],
     var.clerk_frontend_api_url == "" ? [] : [{ name = "CLERK_ISSUER", value = var.clerk_frontend_api_url }],
     var.groq_api_key == "" ? [] : [{ name = "GROQ_API_KEY", value = var.groq_api_key }],
+    var.clerk_secret_key == "" ? [] : [{ name = "CLERK_SECRET_KEY", value = var.clerk_secret_key }],
     [
       { name = "VAPID_PUBLIC_KEY", value = tls_private_key.vapid.public_key_pem },
       { name = "VAPID_PRIVATE_KEY", value = tls_private_key.vapid.private_key_pem },

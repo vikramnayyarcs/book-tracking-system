@@ -1,5 +1,5 @@
 import { readPageLines } from "./ai/ocr.ts";
-import type { VisionModel } from "./ai/types.ts";
+import type { TextUsage, VisionModel } from "./ai/types.ts";
 import type { ObjectStore } from "./api/storage.ts";
 
 export const OCR_MAX_BYTES = 3 * 1024 * 1024;
@@ -9,7 +9,7 @@ export const quotePhotoPath = (userId: string, photoId: string) =>
   `${userId}/quote-photos/${photoId}`;
 
 type QuotePhotoResult =
-  | { status: "ok"; lines: string[] }
+  | { status: "ok"; lines: string[]; usage: TextUsage }
   | { status: "not_found" }
   | { status: "invalid"; detail: string };
 
@@ -36,8 +36,8 @@ export const readQuotePhoto = async (
         detail: "Photo must be JPEG, PNG or WebP",
       } as const satisfies QuotePhotoResult;
     }
-    const { lines } = await readPageLines(deps.vision, image);
-    return { status: "ok", lines } as const satisfies QuotePhotoResult;
+    const { lines, usage } = await readPageLines(deps.vision, image);
+    return { status: "ok", lines, usage } as const satisfies QuotePhotoResult;
   } finally {
     await deps.objects.remove("photos", [path]);
   }
