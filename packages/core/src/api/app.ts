@@ -68,7 +68,8 @@ import {
   parseAsk,
   retrieveNotes,
 } from "../ask.ts";
-import { mayAskVault } from "../limits.ts";
+import { loadAiUsage, recordAiUsage } from "../ai-budget.ts";
+import { mayAskVault, mayUseAi } from "../limits.ts";
 import {
   deletePushSubscription,
   getNudgeSettings,
@@ -172,6 +173,15 @@ const invalid = (detail: string, requestId: string) =>
     "Invalid request",
     requestId,
     detail,
+  );
+
+const aiBudgetResponse = (requestId: string, reason: string) =>
+  problemResponse(
+    403,
+    "tier_limit_reached",
+    "You have used this month's AI budget. It resets at the start of next month.",
+    requestId,
+    reason,
   );
 
 export const createApp = (deps: ApiDeps) => {
@@ -614,6 +624,9 @@ export const createApp = (deps: ApiDeps) => {
         c.get("requestId"),
       );
     }
+    if (plan.kind === "denied" && plan.reason === "ai_budget_reached") {
+      return aiBudgetResponse(c.get("requestId"), plan.reason);
+    }
     if (plan.kind === "denied") {
       return problemResponse(
         403,
@@ -698,6 +711,11 @@ export const createApp = (deps: ApiDeps) => {
         "The book has no notes or insights to ask about yet",
         c.get("requestId"),
       );
+    }
+    const { result: spent, tier } = await c.var.withUser(loadAiUsage);
+    const budget = mayUseAi({ tier, usage: spent });
+    if (!budget.allowed) {
+      return aiBudgetResponse(c.get("requestId"), budget.reason);
     }
     let asked;
     try {
@@ -1026,6 +1044,12 @@ export const createApp = (deps: ApiDeps) => {
     if (!uuid.test(id)) {
       return notFound(c.get("requestId"));
     }
+    const { result: spent, tier } = await c.var.withUser(loadAiUsage);
+    const budget = mayUseAi({ tier, usage: spent });
+    if (!budget.allowed) {
+      await deps.objects.remove("photos", [quotePhotoPath(c.var.userId, id)]);
+      return aiBudgetResponse(c.get("requestId"), budget.reason);
+    }
     try {
       const result = await readQuotePhoto(deps, c.var.userId, id);
       if (result.status === "not_found") {
@@ -1034,6 +1058,7 @@ export const createApp = (deps: ApiDeps) => {
       if (result.status === "invalid") {
         return invalid(result.detail, c.get("requestId"));
       }
+      await c.var.withUser((sql) => recordAiUsage(sql, result.usage));
       return c.json({ lines: result.lines });
     } catch (error) {
       if (error instanceof AiError) {

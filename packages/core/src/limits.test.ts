@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { mayAskVault, mayTranscribe } from "./limits.ts";
+import {
+  aiSpendPence,
+  mayAskVault,
+  mayTranscribe,
+  mayUseAi,
+} from "./limits.ts";
 import { parseTier, PLANS } from "./plans.ts";
 
 const none = { voiceSeconds: 0, vaultQuestions: 0 };
@@ -119,5 +124,47 @@ describe("parseTier", () => {
     expect(parseTier("free")).toBe("free");
     expect(parseTier("gold")).toBeUndefined();
     expect(parseTier(undefined)).toBeUndefined();
+  });
+});
+
+const tokensFor = (pence: number) => ({
+  aiInputTokens: (pence / 25) * 1_000_000,
+  aiOutputTokens: 0,
+});
+
+describe("mayUseAi", () => {
+  const fresh = { aiInputTokens: 0, aiOutputTokens: 0 };
+
+  it("prices tokens in pence", () => {
+    expect(aiSpendPence(fresh)).toBe(0);
+    expect(aiSpendPence({ aiInputTokens: 1_000_000, aiOutputTokens: 0 })).toBe(
+      25,
+    );
+    expect(aiSpendPence({ aiInputTokens: 0, aiOutputTokens: 1_000_000 })).toBe(
+      100,
+    );
+  });
+
+  it("allows a fresh account on both tiers", () => {
+    for (const tier of ["free", "plus"] as const) {
+      expect(mayUseAi({ tier, usage: fresh })).toEqual({
+        allowed: true,
+        warn: false,
+      });
+    }
+  });
+
+  it("warns at 80 percent and refuses once the budget is used", () => {
+    for (const tier of ["free", "plus"] as const) {
+      const budget = PLANS[tier].aiBudgetPence;
+      expect(mayUseAi({ tier, usage: tokensFor(budget * 0.8) })).toEqual({
+        allowed: true,
+        warn: true,
+      });
+      expect(mayUseAi({ tier, usage: tokensFor(budget) })).toEqual({
+        allowed: false,
+        reason: "ai_budget_reached",
+      });
+    }
   });
 });

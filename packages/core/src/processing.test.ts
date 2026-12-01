@@ -18,6 +18,8 @@ const base = {
   voiceSecondsUsed: 0,
   booksWithVoice: 0,
   bookHasOtherVoice: false,
+  aiInputTokens: 0,
+  aiOutputTokens: 0,
 } satisfies ProcessInfo;
 
 describe("planProcessing", () => {
@@ -47,6 +49,13 @@ describe("planProcessing", () => {
     expect(
       planProcessing({ ...base, audioPath: null, audioSeconds: null }, "free"),
     ).toEqual({ kind: "nothing" });
+  });
+
+  it("denies a typed note once the monthly AI budget is used", () => {
+    const typed = { ...base, noteText: "typed", audioPath: null };
+    expect(
+      planProcessing({ ...typed, aiInputTokens: 30_000_000 }, "free"),
+    ).toEqual({ kind: "denied", reason: "ai_budget_reached" });
   });
 
   it("denies the fourth voice book on free and a note over the limit", () => {
