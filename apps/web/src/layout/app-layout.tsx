@@ -12,7 +12,7 @@ import { useOnline } from "../ui/online.ts";
 const focus =
   "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-const navLink = `flex min-h-11 items-center rounded-md px-md text-base wide:w-full ${focus} text-ink-muted`;
+const navLink = `flex min-h-11 items-center rounded-md px-sm text-base wide:w-full wide:px-md ${focus} text-ink-muted`;
 const navActive =
   "text-accent font-semibold underline decoration-2 underline-offset-8 wide:bg-accent-subtle wide:text-accent-subtle-ink wide:no-underline";
 
@@ -110,7 +110,7 @@ export function AppLayout() {
           aria-label="Main"
           className="border-t border-border bg-surface-raised wide:order-1 wide:w-nav wide:shrink-0 wide:border-t-0 wide:border-r"
         >
-          <ul className="mx-auto flex max-w-page justify-around gap-sm p-sm wide:flex-col wide:justify-start wide:p-md">
+          <ul className="mx-auto flex max-w-page justify-around gap-xs p-sm wide:flex-col wide:justify-start wide:p-md">
             {(
               [
                 ["/", "Shelf"],
@@ -120,7 +120,7 @@ export function AppLayout() {
                 ["/settings", "Settings"],
               ] as const
             ).map(([to, label]) => (
-              <li key={to}>
+              <li key={to} className="min-w-0 wide:w-full">
                 <Link
                   to={to}
                   className={navLink}
