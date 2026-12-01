@@ -3,7 +3,9 @@ import {
   booksSummary,
   monthLabel,
   monthLong,
+  pagesSummary,
   percent,
+  shortDate,
   starsLabel,
   total,
 } from "./stats-logic.ts";
@@ -25,5 +27,15 @@ describe("stats logic", () => {
     expect(starsLabel(4)).toBe("4 stars");
     expect(booksSummary(1)).toBe("1 book finished in the last 12 months.");
     expect(booksSummary(0)).toBe("0 books finished in the last 12 months.");
+  });
+  it("words pages per session", () => {
+    expect(shortDate("2026-03-05")).toBe("Mar 5");
+    expect(pagesSummary([])).toBe("No sessions with page numbers yet.");
+    expect(pagesSummary([{ pages: 1 }])).toBe(
+      "1 session, 1 page in total, 1 per session on average.",
+    );
+    expect(pagesSummary([{ pages: 10 }, { pages: 21 }])).toBe(
+      "2 sessions, 31 pages in total, 16 per session on average.",
+    );
   });
 });

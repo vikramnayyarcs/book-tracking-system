@@ -614,6 +614,12 @@ export interface components {
                 month: string;
                 minutes: number;
             }[];
+            /** @description Pages read in each of the last 20 sessions that have both page numbers, oldest first; pages is pageTo minus pageFrom plus 1; sessions without page numbers are left out */
+            pagesPerSession: {
+                /** Format: date */
+                date: string;
+                pages: number;
+            }[];
             /** @description Insight and quote counts for every book, most notes first */
             perBook: {
                 /** Format: uuid */

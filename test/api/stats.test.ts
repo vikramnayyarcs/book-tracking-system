@@ -33,6 +33,7 @@ type Stats = {
   entriesPerWeek: { weekStart: string; count: number }[];
   booksFinishedPerMonth: { month: string; count: number }[];
   voiceMinutesPerMonth: { month: string; minutes: number }[];
+  pagesPerSession: { date: string; pages: number }[];
   perBook: {
     bookId: string;
     title: string;
@@ -104,6 +105,32 @@ describe("stats", () => {
     });
   });
 
+  it("lists pages per session, oldest first, without sessions lacking page numbers", async () => {
+    const created = await call("/books", {
+      method: "POST",
+      headers: as(alice),
+      json: { title: "Invented stats test pages" },
+    });
+    const bookId = ((await created.json()) as { id: string }).id;
+    await admin`
+      insert into app.sessions (user_id, book_id, date, page_from, page_to)
+      values (${alice.userId}, ${bookId}, '2026-01-02'::date, 11, 30),
+             (${alice.userId}, ${bookId}, '2026-01-01'::date, 1, 10),
+             (${alice.userId}, ${bookId}, '2026-01-03'::date, null, null),
+             (${alice.userId}, ${bookId}, '2026-01-04'::date, 31, null)
+    `;
+    const stats = await getStats(alice);
+    expect(stats.pagesPerSession.length).toBeLessThanOrEqual(20);
+    const mine = stats.pagesPerSession.filter((s) => s.date < "2026-02-01");
+    expect(mine.slice(-2)).toEqual([
+      { date: "2026-01-01", pages: 10 },
+      { date: "2026-01-02", pages: 20 },
+    ]);
+    expect(stats.pagesPerSession.some((s) => s.date === "2026-01-03")).toBe(
+      false,
+    );
+  });
+
   it("needs a token", async () => {
     const response = await call("/stats");
     expect(response.status).toBe(401);
@@ -114,5 +141,8 @@ describe("stats", () => {
     expect(
       stats.perBook.some((b) => b.title.startsWith("Invented stats")),
     ).toBe(false);
+    expect(stats.pagesPerSession.some((s) => s.date < "2026-02-01")).toBe(
+      false,
+    );
   });
 });
