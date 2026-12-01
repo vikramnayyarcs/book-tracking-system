@@ -103,6 +103,7 @@ const counts = async (userId: string) => {
 afterAll(async () => {
   for (const userId of spawned) {
     await admin`delete from app.users where id = ${userId}`;
+    await admin`delete from app.deleted_users where user_id = ${userId}`;
     await deleteClerkUser(userId);
   }
   await admin.end();
@@ -186,6 +187,22 @@ describe("DELETE /v1/me", () => {
     `;
     expect(attempts).toHaveLength(0);
     expect(await clerkUserExists(user.userId)).toBe(false);
+  });
+
+  it("refuses a token issued before the deletion and does not bring the account back", async () => {
+    const user = await newUser("stale");
+    await seed(user, "Invented delete test stale");
+    expect((await remove(user)).status).toBe(204);
+    for (const path of ["/me", "/books"]) {
+      const response = await call(path, { headers: as(user.token) });
+      expect(response.status).toBe(401);
+      await expectMatchesContract(response, "GET", path);
+    }
+    expect(await counts(user.userId)).toEqual({
+      users: 0,
+      books: 0,
+      objects: 0,
+    });
   });
 
   it("allows at most 3 attempts per day", async () => {
