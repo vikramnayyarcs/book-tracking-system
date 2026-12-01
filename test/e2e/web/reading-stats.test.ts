@@ -1,7 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 import { expectNoAxeViolations } from "../axe.ts";
 import { signInAs } from "../sign-in-as.ts";
-import { apiBase, routeStack, seedBook, seedHeaders } from "../web-stack.ts";
+import {
+  apiBase,
+  fulfillJson,
+  routeStack,
+  seedBook,
+  seedHeaders,
+  seedPageSessions,
+} from "../web-stack.ts";
 
 test.afterEach(async ({ page }) => {
   await page.unrouteAll({ behavior: "ignoreErrors" });
@@ -20,6 +27,11 @@ test.beforeAll(async () => {
     body: JSON.stringify({ rating: 5 }),
   });
   expect(response.ok).toBe(true);
+  await seedPageSessions("bt-test-alice", book.id, [
+    [1, 12],
+    [13, 40],
+    [41, 45],
+  ]);
 });
 
 test.afterAll(async () => {
@@ -84,4 +96,44 @@ test("an API error shows a message and a retry", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Books per month" }),
   ).toBeVisible();
+});
+
+test("pages per session show a chart with a table alternative", async ({
+  page,
+}) => {
+  await openStats(page);
+  await expect(
+    page.getByRole("heading", { name: "Pages per session" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("img", { name: /Pages read in your last \d+ sessions/ }),
+  ).toBeVisible();
+  await page.getByText("Show pages per session as a table").click();
+  await expect(page.getByRole("columnheader", { name: "Pages" })).toBeVisible();
+  await expect(
+    page.getByRole("cell", { name: "28", exact: true }),
+  ).toBeVisible();
+  await expectNoAxeViolations(page);
+});
+
+test("pages per session shows an empty state without page numbers", async ({
+  page,
+}) => {
+  await routeStack(page);
+  await signInAs(page, "bt-test-alice");
+  await page.route(`${apiBase}/v1/stats*`, async (route) => {
+    await fulfillJson(route, 200, {
+      timeZone: "UTC",
+      entriesPerWeek: [],
+      booksFinishedPerMonth: [{ month: "2026-12", count: 0 }],
+      voiceMinutesPerMonth: [],
+      pagesPerSession: [],
+      perBook: [],
+      ratings: [1, 2, 3, 4, 5].map((rating) => ({ rating, count: 0 })),
+      booksByStatus: { reading: 0, finished: 0, abandoned: 0 },
+    });
+  });
+  await page.goto("/activity");
+  await expect(page.getByText("Add page numbers to a session")).toBeVisible();
+  await expectNoAxeViolations(page);
 });

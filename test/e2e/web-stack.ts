@@ -167,3 +167,26 @@ export const seedNotes = async (externalId: string, bookId: string) => {
     page: 31,
   });
 };
+
+export const seedPageSessions = async (
+  externalId: string,
+  bookId: string,
+  ranges: readonly [number, number][],
+) => {
+  const headers = await seedHeaders(externalId);
+  const now = Date.now();
+  for (const [i, [pageFrom, pageTo]] of ranges.entries()) {
+    const day = new Date(now - (ranges.length - i - 1) * 86400000);
+    await fetch(`${apiBase}/v1/sessions`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        id: crypto.randomUUID(),
+        bookId,
+        date: day.toISOString().slice(0, 10),
+        pageFrom,
+        pageTo,
+      }),
+    });
+  }
+};
