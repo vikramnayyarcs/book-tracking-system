@@ -162,12 +162,12 @@ export function ShelfPage() {
           <p className="text-base text-ink-muted">
             Your shelf is empty. Add the book you are reading now.
           </p>
-          <a
-            href="/books/new"
+          <Link
+            to="/books/new"
             className="inline-flex min-h-11 items-center rounded-md bg-accent px-md text-base font-medium text-accent-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             Add a book
-          </a>
+          </Link>
         </div>
       ) : null}
       {books.data
