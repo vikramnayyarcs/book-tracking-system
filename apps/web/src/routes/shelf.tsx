@@ -138,7 +138,17 @@ export function ShelfPage() {
         <p className="font-mono text-xs font-medium tracking-widest text-ink-muted uppercase">
           Your shelf
         </p>
-        <h1 className="text-3xl">Shelf</h1>
+        <div className="flex flex-wrap items-center justify-between gap-md">
+          <h1 className="text-3xl">Shelf</h1>
+          {books.data && books.data.items.length > 0 ? (
+            <Link
+              to="/books/new"
+              className="inline-flex min-h-11 items-center rounded-md bg-accent px-md text-base font-medium text-accent-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              Add a book
+            </Link>
+          ) : null}
+        </div>
       </header>
       {books.isPending ? <ShelfSkeleton /> : null}
       {books.isError ? (
