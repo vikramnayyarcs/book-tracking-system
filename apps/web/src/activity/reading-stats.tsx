@@ -5,7 +5,9 @@ import {
   booksSummary,
   monthLabel,
   monthLong,
+  pagesSummary,
   percent,
+  shortDate,
   starsLabel,
   total,
 } from "./stats-logic.ts";
@@ -36,6 +38,8 @@ export function ReadingStats() {
 
   const months = stats.data.booksFinishedPerMonth;
   const ratings = stats.data.ratings;
+  const sessions = stats.data.pagesPerSession;
+  const maxPages = Math.max(0, ...sessions.map((x) => x.pages));
   const finished = total(months);
   const maxMonth = Math.max(0, ...months.map((m) => m.count));
   const maxRating = Math.max(0, ...ratings.map((r) => r.count));
@@ -124,6 +128,79 @@ export function ReadingStats() {
             </tbody>
           </table>
         </details>
+      </section>
+
+      <section aria-labelledby="pages-heading" className="flex flex-col gap-sm">
+        <h3 id="pages-heading" className={meta}>
+          Pages per session
+        </h3>
+        <p className="text-base text-ink-muted">{pagesSummary(sessions)}</p>
+        {sessions.length === 0 ? (
+          <p className="text-base text-ink-muted">
+            Add page numbers when you log a session and they show up here.
+          </p>
+        ) : (
+          <>
+            <div
+              role="img"
+              aria-label={`Pages read in your last ${sessions.length} sessions. ${pagesSummary(sessions)}`}
+              className="flex h-40 items-end gap-xs border-b border-border-strong"
+            >
+              {sessions.map((x, i) => (
+                <div
+                  key={`${x.date}-${i}`}
+                  className="flex h-full min-w-0 flex-1 flex-col justify-end"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="text-center font-mono text-xs text-ink-muted"
+                  >
+                    {x.pages}
+                  </span>
+                  <div
+                    aria-hidden="true"
+                    className="rounded-t-sm bg-accent"
+                    style={{
+                      height: `${percent(x.pages, maxPages) * 0.85}%`,
+                      minHeight: "0.25rem",
+                    }}
+                  />
+                </div>
+              ))}
+            </div>
+            <details>
+              <summary className="cursor-pointer py-xs text-base">
+                Show pages per session as a table
+              </summary>
+              <table className="w-full text-sm">
+                <caption className="sr-only">Pages read per session</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" className={th}>
+                      Date
+                    </th>
+                    <th scope="col" className={th}>
+                      Pages
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sessions.map((x, i) => (
+                    <tr
+                      key={`${x.date}-${i}`}
+                      className="border-t border-dashed border-border"
+                    >
+                      <th scope="row" className={th}>
+                        {shortDate(x.date)}
+                      </th>
+                      <td className={td}>{x.pages}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
+          </>
+        )}
       </section>
 
       <section
