@@ -3,7 +3,7 @@ import { cors } from "hono/cors";
 import { createMiddleware } from "hono/factory";
 import type { Tier } from "../plans.ts";
 import { bearerToken, type TokenVerifier } from "./auth.ts";
-import type { Db, Sql } from "./db.ts";
+import { AccountDeletedError, type Db, type Sql } from "./db.ts";
 import {
   createBook,
   deleteBook,
@@ -276,13 +276,22 @@ export const createApp = (deps: ApiDeps) => {
       try {
         await next();
       } catch (error) {
-        errorName = error instanceof Error ? error.name : "UnknownError";
-        c.res = problemResponse(
-          500,
-          "internal_error",
-          "Internal error",
-          requestId,
-        );
+        if (error instanceof AccountDeletedError) {
+          c.res = problemResponse(
+            401,
+            "unauthorized",
+            "Missing or invalid token",
+            requestId,
+          );
+        } else {
+          errorName = error instanceof Error ? error.name : "UnknownError";
+          c.res = problemResponse(
+            500,
+            "internal_error",
+            "Internal error",
+            requestId,
+          );
+        }
       }
     }
     c.res.headers.set(REQUEST_ID_HEADER, requestId);

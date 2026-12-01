@@ -174,3 +174,5 @@ Fix: round-trip `encryptPayload` directly in the test, and use MSW only to check
 ## 2026-11-30: Node `fetch` ignores the cloud session proxy
 
 **In a cloud session, Node's built-in `fetch` fails with `getaddrinfo ENOTFOUND` for allowed hosts, because it does not read `HTTPS_PROXY` by default.** Run Node with `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt`, and `NO_PROXY=127.0.0.1,localhost` so calls to the local stack skip the proxy. CI has no proxy and needs none of this.
+
+**Every authenticated request calls `app.ensure_user`, so a token issued before an account deletion recreated the user row for up to 60 seconds.** Deletion now records the id in `app.deleted_users` (pruned after 1 day), and `ensure_user` refuses it with SQLSTATE `BT401`, which the API turns into 401.
