@@ -340,6 +340,7 @@ jobs:
             echo "JOBS_SECRET=${JOBS_SECRET}"
             echo "DEFAULT_TIER=${DEFAULT_TIER}"
             echo "CLERK_ISSUER=${CLERK_ISSUER}"
+            echo "CLERK_SECRET_KEY=${CLERK_SECRET_KEY}"
             echo "GROQ_API_KEY=unused-in-tests"
             echo "GROQ_URL=http://host.docker.internal:54390/openai/v1"
             echo "VAPID_PUBLIC_KEY=$(openssl ecparam -name prime256v1 -genkey -noout | openssl pkey -pubout | grep -v '^-----' | tr -d '\n')"
