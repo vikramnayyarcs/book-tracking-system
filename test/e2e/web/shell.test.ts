@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { expectNoAxeViolations } from "../axe.ts";
 import { signInAs } from "../sign-in-as.ts";
 
@@ -60,4 +60,26 @@ test("the header shows the reader's avatar and a menu with Sign out", async ({
   await trigger.click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
+});
+
+const precacheNames = async (page: Page) =>
+  (await page.evaluate<string[]>("caches.keys()")).filter((name) =>
+    name.includes("precache"),
+  );
+
+test("signing out keeps the service worker precache so the app shell opens offline", async ({
+  page,
+}) => {
+  await signInAs(page, "bt-test-alice");
+  await page.evaluate("navigator.serviceWorker.ready");
+  await expect.poll(async () => (await precacheNames(page)).length).toBe(1);
+
+  await page
+    .getByRole("banner")
+    .getByRole("button", { name: "Account menu" })
+    .click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
+
+  expect(await precacheNames(page)).toHaveLength(1);
 });
