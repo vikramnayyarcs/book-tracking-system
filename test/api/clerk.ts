@@ -51,10 +51,17 @@ export const sessionTokenFor = async (externalId: string) => {
   return { userId, token: token.jwt };
 };
 
+const frontendFromPublishableKey = (key: string | undefined) => {
+  const encoded = key?.split("_")[2];
+  return encoded === undefined
+    ? ""
+    : `https://${atob(encoded).replace(/\$$/, "")}`;
+};
+
 const frontendApi =
   process.env["CLERK_ISSUER"] ??
   process.env["DEV_CLERK_FRONTEND_API_URL"] ??
-  "";
+  frontendFromPublishableKey(process.env["CLERK_PUBLISHABLE_KEY"]);
 
 const frontend = async (
   path: string,

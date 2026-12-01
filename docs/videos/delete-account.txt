@@ -6,13 +6,15 @@ The text tells the reader that the deletion is for good.
 The reader pushes the Delete my account button.
 The page shows two steps.
 In step 1, the reader can push the Export your data first button.
-The browser then saves a zip file with all data of the reader.
+The browser saves a zip file with all data of the reader.
 In step 2, the reader types the word delete.
 The Delete my account for good button is off until the word is correct.
 The reader pushes the Delete my account for good button.
 The app asks the server to delete the account.
 If the sign-in is not recent, Clerk asks the reader to sign in again.
-The server then deletes the data, the stored files and the sign-in.
+The server deletes the data of the reader.
+The server deletes the stored files of the reader.
+The server deletes the sign-in of the reader.
 The page tells the reader that the account is deleted.
 The reader pushes the Sign out button.
 The app shows the sign-in page.
