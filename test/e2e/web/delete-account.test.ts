@@ -118,6 +118,11 @@ test("the reader deletes the account with the keyboard and lands on sign-in", as
   );
   await confirm(page);
   await page.keyboard.press("Enter");
+  await page.waitForURL(/sign-in/, { timeout: 15000 }).catch(async () => {
+    throw new Error(
+      `DIAG ${page.url()} ${await page.locator("body").innerText()}`,
+    );
+  });
   await expect(page).toHaveURL(/\/sign-in\?deleted=1$/);
   await expect(page.getByRole("status")).toContainText(
     "Your account is deleted",
