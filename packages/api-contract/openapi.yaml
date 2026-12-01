@@ -1148,6 +1148,7 @@ components:
         - entriesPerWeek
         - booksFinishedPerMonth
         - voiceMinutesPerMonth
+        - pagesPerSession
         - perBook
         - ratings
         - booksByStatus
@@ -1190,6 +1191,20 @@ components:
                 pattern: "^\\d{4}-\\d{2}$"
               minutes:
                 type: number
+        pagesPerSession:
+          description: Pages read in each of the last 20 sessions that have both page numbers, oldest first; pages is pageTo minus pageFrom plus 1; sessions without page numbers are left out
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            required: [date, pages]
+            properties:
+              date:
+                type: string
+                format: date
+              pages:
+                type: integer
+                minimum: 1
         perBook:
           description: Insight and quote counts for every book, most notes first
           type: array
