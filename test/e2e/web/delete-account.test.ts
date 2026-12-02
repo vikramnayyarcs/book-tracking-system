@@ -116,9 +116,45 @@ test("the reader deletes the account with the keyboard and lands on sign-in", as
       });
     }),
   );
+  const t0 = Date.now();
+  page.on("console", (m) =>
+    console.log("DIAG console", m.type(), m.text().slice(0, 200)),
+  );
+  page.on("pageerror", (e) =>
+    console.log("DIAG pageerror", String(e).slice(0, 200)),
+  );
+  page.on("requestfailed", (r) =>
+    console.log(
+      "DIAG failed",
+      r.method(),
+      r.url().slice(0, 80),
+      r.failure()?.errorText,
+    ),
+  );
+  page.on("response", (r) =>
+    console.log(
+      "DIAG resp",
+      r.request().method(),
+      r.status(),
+      r.url().slice(0, 80),
+      Date.now() - t0,
+    ),
+  );
+  page.on("framenavigated", (f) =>
+    console.log("DIAG nav", f.url(), Date.now() - t0),
+  );
   await confirm(page);
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/sign-in\?deleted=1$/);
+  try {
+    await expect(page).toHaveURL(/\/sign-in\?deleted=1$/);
+  } catch (error) {
+    console.log(
+      "DIAG body",
+      (await page.locator("main").innerText()).slice(0, 400),
+      Date.now() - t0,
+    );
+    throw error;
+  }
   await expect(page.getByRole("status")).toContainText(
     "Your account is deleted",
   );
