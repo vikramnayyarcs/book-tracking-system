@@ -14,7 +14,7 @@ export function SignInPage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-narrow flex-col items-center justify-center gap-lg bg-surface px-md py-xl text-ink">
       <h1 className="text-2xl font-medium">Sign in to {brand.name}</h1>
-      {deleted === true ? (
+      {deleted === 1 ? (
         <p
           role="status"
           className="rounded-md bg-accent-subtle px-md py-sm text-accent-subtle-ink"
