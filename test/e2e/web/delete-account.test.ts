@@ -118,20 +118,6 @@ test("the reader deletes the account with the keyboard and lands on sign-in", as
   );
   await confirm(page);
   await page.keyboard.press("Enter");
-  const seen: string[] = [];
-  page.on("console", (m) => seen.push(`${m.type()} ${m.text().slice(0, 200)}`));
-  page.on("pageerror", (e) =>
-    seen.push(`pageerror ${e.message.slice(0, 200)}`),
-  );
-  page.on("response", (r) =>
-    seen.push(`${r.status()} ${r.request().method()} ${r.url().slice(0, 90)}`),
-  );
-  await page.waitForURL(/sign-in/, { timeout: 15000 }).catch(async () => {
-    const html = await page.locator("body").innerHTML();
-    throw new Error(
-      `DIAG ${page.url()} HTML ${html.slice(0, 1500)} SEEN ${seen.join(" | ")}`,
-    );
-  });
   await expect(page).toHaveURL(/\/sign-in\?deleted=1$/);
   await expect(page.getByRole("status")).toContainText(
     "Your account is deleted",
