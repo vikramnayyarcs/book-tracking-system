@@ -16,6 +16,8 @@ const rootRoute = createRootRoute({ component: Outlet });
 const signInRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/sign-in",
+  validateSearch: (search: Record<string, unknown>) =>
+    String(search["deleted"]) === "1" ? { deleted: 1 } : {},
   component: SignInPage,
 });
 

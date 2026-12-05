@@ -1685,7 +1685,7 @@ components:
           maxLength: 5000
     BookStatus:
       type: string
-      enum: [reading, finished, abandoned]
+      enum: [want_to_read, reading, finished, abandoned]
     FinishedPrecision:
       type: string
       enum: [day, month, year]
@@ -1732,6 +1732,9 @@ components:
             - type: "null"
         addedRetrospectively:
           type: boolean
+        heardFrom:
+          type: [string, "null"]
+          maxLength: 200
         createdAt:
           type: string
           format: date-time
@@ -1765,6 +1768,9 @@ components:
           $ref: "#/components/schemas/FinishedPrecision"
         addedRetrospectively:
           type: boolean
+        heardFrom:
+          type: string
+          maxLength: 200
     BookUpdate:
       type: object
       additionalProperties: false
@@ -1797,6 +1803,9 @@ components:
             - type: "null"
         addedRetrospectively:
           type: boolean
+        heardFrom:
+          type: [string, "null"]
+          maxLength: 200
     BookLookup:
       type: object
       required: [isbn, title, author, coverUrl, pageCount]

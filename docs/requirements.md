@@ -33,7 +33,7 @@ The MVP has 15 requirements; the 9 marked Must ship before anyone else sees it.
 | --- | --- | --- | --- |
 | F1 | Accounts | Sign up and log in with email magic link or Google; every record belongs to one user | Must |
 | F2 | Add book | Scan ISBN barcode with the camera; fetch title, author, cover, page count from Open Library or Google Books; manual search and entry as fallback | Must |
-| F3 | Shelf | Statuses: Reading, Finished, Abandoned; bookshelf view by year with covers | Must |
+| F3 | Shelf | Statuses: Want to read, Reading, Finished, Abandoned (want to read added by ADR 0014); bookshelf view by year with covers; want-to-read books on their own tab | Must |
 | F4 | Session log | One-tap "Log session": page range or chapter (user's choice), voice note or typed note | Must |
 | F5 | Transcription | Voice note transcribed automatically; transcript editable | Must |
 | F6 | AI insights | Per session, AI extracts 1 to 5 key insights and any quotes; user can edit, delete or pin them | Must |
