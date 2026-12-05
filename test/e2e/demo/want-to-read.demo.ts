@@ -22,10 +22,16 @@ test("demo: save a book to read later and start it", async ({ page }) => {
     ).toBeVisible();
 
     await page.goto("/");
-    await page.getByRole("radio", { name: /^Want to read \(/ }).click();
+    await page
+      .locator("label")
+      .filter({ hasText: /^Want to read \(/ })
+      .click();
     await expect(page.getByRole("link", { name: title })).toBeVisible();
     await page.getByRole("button", { name: `Start reading ${title}` }).click();
-    await page.getByRole("radio", { name: "Shelf" }).click();
+    await page
+      .locator("label")
+      .filter({ hasText: /^Shelf$/ })
+      .click();
     await expect(page.getByRole("link", { name: title })).toBeVisible();
     await page.unrouteAll({ behavior: "ignoreErrors" });
   } finally {

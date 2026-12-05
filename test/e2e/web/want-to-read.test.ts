@@ -69,13 +69,19 @@ test("add a want-to-read book, find it on the shelf tab and start reading", asyn
     page.getByRole("heading", { level: 1, name: "Shelf" }),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: title })).toHaveCount(0);
-  await page.getByRole("radio", { name: /^Want to read \(/ }).click();
+  await page
+    .locator("label")
+    .filter({ hasText: /^Want to read \(/ })
+    .click();
   await expect(page.getByRole("link", { name: title })).toBeVisible();
   await expectNoAxeViolations(page);
 
   await page.getByRole("button", { name: `Start reading ${title}` }).click();
   await expect(page.getByRole("link", { name: title })).toHaveCount(0);
-  await page.getByRole("radio", { name: "Shelf" }).click();
+  await page
+    .locator("label")
+    .filter({ hasText: /^Shelf$/ })
+    .click();
   await expect(page.getByRole("link", { name: title })).toBeVisible();
   await expectNoAxeViolations(page);
 });
@@ -114,7 +120,10 @@ test("an empty want-to-read tab says what to do", async ({ page }) => {
     page.getByRole("heading", { level: 1, name: title }),
   ).toBeVisible();
   await page.goto("/");
-  await page.getByRole("radio", { name: /^Want to read \(/ }).click();
+  await page
+    .locator("label")
+    .filter({ hasText: /^Want to read \(/ })
+    .click();
   await expect(
     page.getByText("No books to read later. Add one and choose Want to read."),
   ).toBeVisible();
@@ -172,7 +181,10 @@ test("another reader never sees a want-to-read book", async ({ page }) => {
   await expect(
     page.getByRole("heading", { level: 1, name: "Shelf" }),
   ).toBeVisible();
-  await page.getByRole("radio", { name: /^Want to read \(/ }).click();
+  await page
+    .locator("label")
+    .filter({ hasText: /^Want to read \(/ })
+    .click();
   await expect(page.getByRole("link", { name: title })).toHaveCount(0);
   await expectNoAxeViolations(page);
 });
