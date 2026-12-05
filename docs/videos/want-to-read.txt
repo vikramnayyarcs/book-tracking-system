@@ -1,0 +1,17 @@
+This video shows how to save a book to read later.
+All data in this test run is seeded test data.
+The test reader opens the Add a book page and enters the details of a book.
+The reader chooses Want to read.
+The page shows an optional field.
+In this field, the reader writes where they heard of the book.
+The reader pushes Add to want to read.
+The page shows the book and the words Want to read.
+The book is not in the main list on the Shelf.
+The reader opens the Shelf and chooses the Want to read tab.
+The tab shows the book and where the reader heard of it.
+The reader pushes Start reading.
+The book moves to the Reading list.
+The start date is today.
+If the reader logs a session on a want-to-read book, the book also moves to Reading.
+If the device is offline, the Start reading button is off and the page tells the reader why.
+If the change fails, the page shows a message.
