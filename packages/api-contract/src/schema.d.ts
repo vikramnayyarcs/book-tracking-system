@@ -857,7 +857,7 @@ export interface components {
             answer: string | null;
         };
         /** @enum {string} */
-        BookStatus: "reading" | "finished" | "abandoned";
+        BookStatus: "want_to_read" | "reading" | "finished" | "abandoned";
         /** @enum {string} */
         FinishedPrecision: "day" | "month" | "year";
         Book: {
@@ -875,6 +875,7 @@ export interface components {
             finishedOn: string | null;
             finishedPrecision: components["schemas"]["FinishedPrecision"] | null;
             addedRetrospectively: boolean;
+            heardFrom?: string | null;
             /** Format: date-time */
             createdAt: string;
         };
@@ -891,6 +892,7 @@ export interface components {
             finishedOn?: string;
             finishedPrecision?: components["schemas"]["FinishedPrecision"];
             addedRetrospectively?: boolean;
+            heardFrom?: string;
         };
         BookUpdate: {
             isbn?: string | null;
@@ -905,6 +907,7 @@ export interface components {
             finishedOn?: string | null;
             finishedPrecision?: components["schemas"]["FinishedPrecision"] | null;
             addedRetrospectively?: boolean;
+            heardFrom?: string | null;
         };
         BookLookup: {
             isbn: string;
