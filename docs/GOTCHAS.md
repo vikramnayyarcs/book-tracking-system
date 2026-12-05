@@ -183,6 +183,10 @@ Fix: round-trip `encryptPayload` directly in the test, and use MSW only to check
 
 **In a cloud session, Node's built-in `fetch` fails with `getaddrinfo ENOTFOUND` for allowed hosts, because it does not read `HTTPS_PROXY` by default.** Run Node with `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt`, and `NO_PROXY=127.0.0.1,localhost` so calls to the local stack skip the proxy. CI has no proxy and needs none of this.
 
+## 2026-12-01: a token issued before account deletion recreated the user
+
+**Every authenticated request calls `app.ensure_user`, so a token issued before an account deletion recreated the user row for up to 60 seconds.** Deletion now records the id in `app.deleted_users` (pruned after 1 day), and `ensure_user` refuses it with SQLSTATE `BT401`, which the API turns into 401.
+
 ## 2026-12-01: sign-out deleted the service worker precache
 
 **`clearDeviceData` deleted every Cache Storage entry, including the Workbox precache, so after sign-out the active service worker had no app shell and the PWA could not open offline until the next deploy.** It now deletes every cache except names containing `precache`; `runtimeCaching` is empty, so nothing else is cached. The e2e test in `test/e2e/web/shell.test.ts` checks it.
