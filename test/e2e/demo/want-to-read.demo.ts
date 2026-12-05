@@ -32,7 +32,9 @@ test("demo: save a book to read later and start it", async ({ page }) => {
       .locator("label")
       .filter({ hasText: /^Shelf$/ })
       .click();
-    await expect(page.getByRole("link", { name: title })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: title, exact: true }),
+    ).toBeVisible();
     await page.unrouteAll({ behavior: "ignoreErrors" });
   } finally {
     await removeBooksTitled("bt-test-alice", title);

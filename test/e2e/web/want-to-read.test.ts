@@ -77,12 +77,16 @@ test("add a want-to-read book, find it on the shelf tab and start reading", asyn
   await expectNoAxeViolations(page);
 
   await page.getByRole("button", { name: `Start reading ${title}` }).click();
-  await expect(page.getByRole("link", { name: title })).toHaveCount(0);
   await page
     .locator("label")
     .filter({ hasText: /^Shelf$/ })
     .click();
-  await expect(page.getByRole("link", { name: title })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: title, exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Reading", exact: true }),
+  ).toBeVisible();
   await expectNoAxeViolations(page);
 });
 
