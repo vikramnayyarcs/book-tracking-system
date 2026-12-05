@@ -66,10 +66,10 @@ export const collectStoragePaths = async (sql: Sql) => {
 };
 
 export const deleteUserRows = async (sql: Sql) => {
-  const rows = await sql<{ id: string }[]>`
-    delete from app.users where id = app.current_user_id() returning id
+  const rows = await sql<{ removed: boolean }[]>`
+    select app.delete_account() as removed
   `;
-  return rows.length === 1;
+  return rows[0]?.removed === true;
 };
 
 const sleep = (ms: number) =>
