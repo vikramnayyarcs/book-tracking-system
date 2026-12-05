@@ -23,6 +23,7 @@ const data: VaultExport = {
       finishedOn: "2025-06-01",
       finishedPrecision: "month",
       addedRetrospectively: true,
+      heardFrom: null,
       createdAt: "2026-01-01T00:00:00.000Z",
       review: { rating: 4, text: "Warm and practical.", summary: null },
       sessions: [

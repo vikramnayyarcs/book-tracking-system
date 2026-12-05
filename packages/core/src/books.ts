@@ -1,6 +1,11 @@
 import type { Sql } from "./api/db.ts";
 
-export const BOOK_STATUSES = ["reading", "finished", "abandoned"] as const;
+export const BOOK_STATUSES = [
+  "want_to_read",
+  "reading",
+  "finished",
+  "abandoned",
+] as const;
 export const PRECISIONS = ["day", "month", "year"] as const;
 
 export type BookStatus = (typeof BOOK_STATUSES)[number];
@@ -18,6 +23,7 @@ export type Book = {
   finishedOn: string | null;
   finishedPrecision: Precision | null;
   addedRetrospectively: boolean;
+  heardFrom: string | null;
   createdAt: string;
 };
 
@@ -33,6 +39,7 @@ type BookRow = {
   finished_on: string | null;
   finished_precision: Precision | null;
   added_retrospectively: boolean;
+  heard_from: string | null;
   created_at: Date;
 };
 
@@ -47,12 +54,13 @@ export type BookFields = {
   finishedOn?: string | null;
   finishedPrecision?: Precision | null;
   addedRetrospectively?: boolean;
+  heardFrom?: string | null;
 };
 
 const columns = `id, isbn, title, author, cover_url, page_count, status,
   to_char(started_on, 'YYYY-MM-DD') as started_on,
   to_char(finished_on, 'YYYY-MM-DD') as finished_on,
-  finished_precision, added_retrospectively, created_at`;
+  finished_precision, added_retrospectively, heard_from, created_at`;
 
 const toBook = (row: BookRow) =>
   ({
@@ -67,6 +75,7 @@ const toBook = (row: BookRow) =>
     finishedOn: row.finished_on,
     finishedPrecision: row.finished_precision,
     addedRetrospectively: row.added_retrospectively,
+    heardFrom: row.heard_from,
     createdAt: row.created_at.toISOString(),
   }) satisfies Book;
 
@@ -90,6 +99,7 @@ const KEYS = [
   "finishedOn",
   "finishedPrecision",
   "addedRetrospectively",
+  "heardFrom",
 ] as const;
 
 const fail = (detail: string) => ({ ok: false, detail }) as const;
@@ -119,6 +129,7 @@ export const parseBookFields = (input: unknown, mode: "create" | "update") => {
     ["isbn", text("isbn", 20)],
     ["author", text("author", 300)],
     ["coverUrl", text("coverUrl", 2000)],
+    ["heardFrom", text("heardFrom", 200)],
   ];
   for (const [key, value] of checks) {
     if (value === false) {
@@ -208,6 +219,12 @@ export const parseBookFields = (input: unknown, mode: "create" | "update") => {
       return fail("finishedOn and finishedPrecision go together");
     }
   }
+  if (
+    fields["status"] === "want_to_read" &&
+    (fields["startedOn"] != null || fields["finishedOn"] != null)
+  ) {
+    return fail("A want-to-read book has no start or finish date");
+  }
   return { ok: true, fields: fields as BookFields } as const;
 };
 
@@ -232,13 +249,14 @@ export const createBook = async (sql: Sql, fields: BookFields) => {
   const rows = await sql<BookRow[]>`
     insert into app.books (
       isbn, title, author, cover_url, page_count, status,
-      started_on, finished_on, finished_precision, added_retrospectively
+      started_on, finished_on, finished_precision, added_retrospectively,
+      heard_from
     ) values (
       ${fields.isbn ?? null}, ${fields.title ?? ""}, ${fields.author ?? null},
       ${fields.coverUrl ?? null}, ${fields.pageCount ?? null},
       ${fields.status ?? "reading"}, ${fields.startedOn ?? null},
       ${fields.finishedOn ?? null}, ${fields.finishedPrecision ?? null},
-      ${fields.addedRetrospectively ?? false}
+      ${fields.addedRetrospectively ?? false}, ${fields.heardFrom ?? null}
     )
     returning ${sql.unsafe(columns)}
   `;
@@ -256,12 +274,18 @@ const COLUMN_FOR: Record<keyof BookFields, string> = {
   finishedOn: "finished_on",
   finishedPrecision: "finished_precision",
   addedRetrospectively: "added_retrospectively",
+  heardFrom: "heard_from",
 };
 
 export const updateBook = async (sql: Sql, id: string, fields: BookFields) => {
   const values: Record<string, string | number | boolean | null> = {};
   for (const key of Object.keys(fields) as (keyof BookFields)[]) {
     values[COLUMN_FOR[key]] = fields[key] ?? null;
+  }
+  if (fields.status === "want_to_read") {
+    values["started_on"] = null;
+    values["finished_on"] = null;
+    values["finished_precision"] = null;
   }
   const rows = await sql<BookRow[]>`
     update app.books set ${sql(values)} where id = ${id}

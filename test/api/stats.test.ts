@@ -136,6 +136,20 @@ describe("stats", () => {
     expect(response.status).toBe(401);
   });
 
+  it("leaves want-to-read books out of per-book stats and counts", async () => {
+    const created = await call("/books", {
+      method: "POST",
+      headers: as(alice),
+      json: { title: "Invented stats test wish", status: "want_to_read" },
+    });
+    expect(created.status).toBe(201);
+    const stats = await getStats(alice);
+    expect(
+      stats.perBook.some((b) => b.title === "Invented stats test wish"),
+    ).toBe(false);
+    expect(stats.booksByStatus).not.toHaveProperty("want_to_read");
+  });
+
   it("never counts user A's data for user B", async () => {
     const stats = await getStats(bob);
     expect(
