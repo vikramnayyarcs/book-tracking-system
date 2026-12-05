@@ -1,0 +1,23 @@
+This video shows how to delete your account.
+All data in this test run is seeded test data.
+The test reader opens the Settings page.
+The page has a part named Delete your account.
+The text tells the reader that the deletion is for good.
+The reader pushes the Delete my account button.
+The page shows two steps.
+In step 1, the reader can push the Export your data first button.
+The browser saves a zip file with all data of the reader.
+In step 2, the reader types the word delete.
+The Delete my account for good button is off until the word is correct.
+The reader pushes the Delete my account for good button.
+The app asks the server to delete the account.
+If the sign-in is not recent, Clerk asks the reader to sign in again.
+The server deletes the data of the reader.
+The server deletes the stored files of the reader.
+The server deletes the sign-in of the reader.
+The app clears the data on the device.
+The app shows the sign-in page.
+The sign-in page tells the reader that the account is deleted.
+If the device is offline, the buttons are off and the page tells the reader why.
+If the server has an error, the page shows a message and nothing is deleted.
+If the reader tries more than three times in one day, the page tells the reader to wait one day.

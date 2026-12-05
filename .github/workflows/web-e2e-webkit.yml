@@ -24,6 +24,7 @@ jobs:
       - uses: ./.github/actions/local-stack
         with:
           clerk-issuer: ${{ vars.DEV_CLERK_FRONTEND_API_URL }}
+          clerk-secret-key: ${{ secrets.DEV_CLERK_SECRET_KEY }}
 
       - name: Install WebKit
         run: npx playwright install --with-deps webkit
