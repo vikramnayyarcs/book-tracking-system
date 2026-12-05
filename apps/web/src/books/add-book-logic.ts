@@ -9,6 +9,7 @@ export type Draft = {
   author: string;
   coverUrl: string;
   pageCount: string;
+  heardFrom: string;
 };
 
 export const emptyDraft: Draft = {
@@ -17,6 +18,7 @@ export const emptyDraft: Draft = {
   author: "",
   coverUrl: "",
   pageCount: "",
+  heardFrom: "",
 };
 
 export function parseIsbn(input: string) {
@@ -36,6 +38,7 @@ export function draftFrom(source: {
     author: source.author ?? "",
     coverUrl: source.coverUrl ?? "",
     pageCount: source.pageCount === null ? "" : String(source.pageCount),
+    heardFrom: "",
   };
   return draft;
 }
@@ -47,11 +50,17 @@ export function draftError(draft: Draft) {
   if (pages !== "" && !/^[1-9]\d{0,5}$/.test(pages)) {
     return "Enter the page count as a whole number, or leave it empty.";
   }
+  if (draft.heardFrom.trim().length > 200) {
+    return "Where you heard of it is too long. Use 200 characters or fewer.";
+  }
   return null;
 }
 
-export function bookBody(draft: Draft) {
-  const body: BookCreate = { title: draft.title.trim(), status: "reading" };
+export function bookBody(draft: Draft, status: "reading" | "want_to_read") {
+  const body: BookCreate = { title: draft.title.trim(), status };
+  if (status === "want_to_read" && draft.heardFrom.trim() !== "") {
+    body.heardFrom = draft.heardFrom.trim();
+  }
   if (draft.isbn.trim() !== "") body.isbn = draft.isbn.trim();
   if (draft.author.trim() !== "") body.author = draft.author.trim();
   if (draft.coverUrl.trim() !== "") body.coverUrl = draft.coverUrl.trim();
