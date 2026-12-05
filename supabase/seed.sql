@@ -2,12 +2,13 @@ insert into app.users (id, time_zone, nudge_time) values
   ('user_seed_alice', 'Europe/London', '20:30'),
   ('user_seed_bob', 'America/New_York', null);
 
-insert into app.books (id, user_id, isbn, title, author, page_count, status, started_on, finished_on, finished_precision, added_retrospectively) values
-  ('10000000-0000-0000-0000-00000000a001', 'user_seed_alice', '9780000000011', 'The Lighthouse Ledger', 'Imogen Vale', 320, 'reading', '2026-10-01', null, null, false),
-  ('10000000-0000-0000-0000-00000000a002', 'user_seed_alice', '9780000000028', 'Small Engines of Change', 'Tomas Brandt', 256, 'finished', '2026-08-02', '2026-09-14', 'day', false),
-  ('10000000-0000-0000-0000-00000000a003', 'user_seed_alice', '9780000000035', 'A Garden of Rules', 'Priya Nandakumar', 288, 'finished', null, '2024-01-01', 'year', true),
-  ('10000000-0000-0000-0000-00000000b001', 'user_seed_bob', '9780000000042', 'The Quiet Compass', 'Declan Ross', 304, 'reading', '2026-11-03', null, null, false),
-  ('10000000-0000-0000-0000-00000000b002', 'user_seed_bob', '9780000000059', 'Ledgers and Lanterns', 'Mei-Lin Zhou', 272, 'finished', '2026-07-10', '2026-08-20', 'month', false);
+insert into app.books (id, user_id, isbn, title, author, page_count, status, started_on, finished_on, finished_precision, added_retrospectively, heard_from) values
+  ('10000000-0000-0000-0000-00000000a001', 'user_seed_alice', '9780000000011', 'The Lighthouse Ledger', 'Imogen Vale', 320, 'reading', '2026-10-01', null, null, false, null),
+  ('10000000-0000-0000-0000-00000000a002', 'user_seed_alice', '9780000000028', 'Small Engines of Change', 'Tomas Brandt', 256, 'finished', '2026-08-02', '2026-09-14', 'day', false, null),
+  ('10000000-0000-0000-0000-00000000a003', 'user_seed_alice', '9780000000035', 'A Garden of Rules', 'Priya Nandakumar', 288, 'finished', null, '2024-01-01', 'year', true, null),
+  ('10000000-0000-0000-0000-00000000b001', 'user_seed_bob', '9780000000042', 'The Quiet Compass', 'Declan Ross', 304, 'reading', '2026-11-03', null, null, false, null),
+  ('10000000-0000-0000-0000-00000000b002', 'user_seed_bob', '9780000000059', 'Ledgers and Lanterns', 'Mei-Lin Zhou', 272, 'finished', '2026-07-10', '2026-08-20', 'month', false, null),
+  ('10000000-0000-0000-0000-00000000a004', 'user_seed_alice', '9780000000066', 'The Unwritten Atlas', 'Nora Fenwick', 340, 'want_to_read', null, null, null, false, 'recommended by an invented friend');
 
 insert into app.sessions (id, user_id, book_id, date, page_from, page_to, chapter, note_text, note_source, audio_seconds, status) values
   ('20000000-0000-0000-0000-0000000a0001', 'user_seed_alice', '10000000-0000-0000-0000-00000000a001', '2026-10-02', 1, 34, null, 'The keeper counts ships, not days. Invented note about patience and routine habits.', 'typed', null, 'ready'),
