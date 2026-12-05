@@ -44,7 +44,9 @@ describe("add book logic", () => {
   });
 
   it("sends only the fields that have values, status reading", () => {
-    expect(bookBody({ ...emptyDraft, title: " A ", pageCount: "12" })).toEqual({
+    expect(
+      bookBody({ ...emptyDraft, title: " A ", pageCount: "12" }, "reading"),
+    ).toEqual({
       title: "A",
       status: "reading",
       pageCount: 12,

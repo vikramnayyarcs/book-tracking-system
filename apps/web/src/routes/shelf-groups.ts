@@ -59,7 +59,17 @@ export function groupShelf(books: Book[]) {
   return sections;
 }
 
+export function wantToRead(books: Book[]) {
+  return books.filter((b) => b.status === "want_to_read");
+}
+
 export function statusPatch(from: BookStatus, to: BookStatus, today: string) {
+  if (from === "want_to_read" && to === "reading") {
+    return {
+      status: to,
+      startedOn: today,
+    } satisfies components["schemas"]["BookUpdate"];
+  }
   if (to === "finished") {
     return {
       status: to,
