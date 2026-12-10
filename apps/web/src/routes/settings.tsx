@@ -1,8 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { DeleteAccount } from "../account/delete-account.tsx";
 import { useExportVault } from "../api/export-hooks.ts";
 import { useMe } from "../api/hooks.ts";
-import { useSession } from "../auth/session.tsx";
+import { signInConfigured, useSession } from "../auth/session.tsx";
 import { clearDeviceData } from "../clear-device-data.ts";
 import { NudgeSettings } from "../nudge/nudge-settings.tsx";
 import { useOnline } from "../ui/online.ts";
@@ -127,7 +128,10 @@ export function SettingsPage() {
         ) : null}
       </section>
 
-      <section aria-labelledby="account-heading">
+      <section
+        aria-labelledby="account-heading"
+        className="mb-lg border-b border-dashed border-border pb-lg"
+      >
         <h2 id="account-heading" className="mb-sm text-lg font-semibold">
           Account
         </h2>
@@ -135,6 +139,15 @@ export function SettingsPage() {
           Sign out
         </Button>
       </section>
+
+      {signInConfigured ? (
+        <section aria-labelledby="delete-heading">
+          <h2 id="delete-heading" className="mb-sm text-lg font-semibold">
+            Delete your account
+          </h2>
+          <DeleteAccount />
+        </section>
+      ) : null}
     </>
   );
 }

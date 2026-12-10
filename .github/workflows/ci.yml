@@ -119,6 +119,7 @@ jobs:
         if: steps.changed.outputs.web == 'true'
         with:
           clerk-issuer: ${{ vars.DEV_CLERK_FRONTEND_API_URL }}
+          clerk-secret-key: ${{ secrets.DEV_CLERK_SECRET_KEY }}
 
       - name: Install Chromium
         if: steps.changed.outputs.web == 'true'
@@ -186,6 +187,7 @@ jobs:
       - uses: ./.github/actions/local-stack
         with:
           clerk-issuer: ${{ vars.DEV_CLERK_FRONTEND_API_URL }}
+          clerk-secret-key: ${{ secrets.DEV_CLERK_SECRET_KEY }}
 
       - name: Record the site demo
         run: PW_VIDEO=on npx playwright test --trace off --output test-results/site

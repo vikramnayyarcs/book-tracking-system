@@ -1,5 +1,5 @@
 begin;
-select plan(7);
+select plan(11);
 
 insert into app.users (id, tier) values ('bob', 'free');
 
@@ -18,6 +18,13 @@ select throws_ok($$select app.ensure_user('free')$$, '28000', null, 'a call with
 
 select set_config('request.jwt.claims', '{"sub":"bob","role":"authenticated"}', true);
 select is(app.ensure_user('plus'), 'free', 'bob''s existing tier is not changed by another default');
+
+select set_config('request.jwt.claims', '{"sub":"carol","role":"authenticated"}', true);
+select is(app.ensure_user('plus'), 'plus', 'carol signs up');
+select is(app.delete_account(), true, 'carol deletes her account');
+select throws_ok($$select app.ensure_user('plus')$$, 'BT401', null, 'a request after deletion does not bring carol back');
+reset role;
+select is((select count(*) from app.users where id = 'carol'), 0::bigint, 'no users row exists for carol');
 
 select * from finish();
 rollback;

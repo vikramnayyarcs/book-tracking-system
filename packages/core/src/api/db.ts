@@ -4,6 +4,15 @@ import type { TokenScope } from "../tokens.ts";
 import type { JobStore } from "../jobs.ts";
 import type { EmbeddingStore } from "../embeddings.ts";
 
+export class AccountDeletedError extends Error {
+  constructor() {
+    super("account deleted");
+    this.name = "AccountDeletedError";
+  }
+}
+
+const ACCOUNT_DELETED_CODE = "BT401";
+
 export type Sql = postgres.TransactionSql;
 
 export type Db = {
@@ -28,15 +37,21 @@ export const createDb = (connectionString: string) => {
   });
   return {
     asUser: async (userId, defaultTier, work) =>
-      pool.begin(async (sql) => {
-        await sql`select set_config('role', 'authenticated', true)`;
-        await sql`select set_config('request.jwt.claims', ${JSON.stringify({ sub: userId, role: "authenticated" })}, true)`;
-        const rows = await sql<{ tier: Tier }[]>`
-          select app.ensure_user(${defaultTier}) as tier
-        `;
-        const tier = rows[0]?.tier ?? defaultTier;
-        return { result: await work(sql), tier };
-      }),
+      pool
+        .begin(async (sql) => {
+          await sql`select set_config('role', 'authenticated', true)`;
+          await sql`select set_config('request.jwt.claims', ${JSON.stringify({ sub: userId, role: "authenticated" })}, true)`;
+          const rows = await sql<{ tier: Tier }[]>`
+            select app.ensure_user(${defaultTier}) as tier
+          `;
+          const tier = rows[0]?.tier ?? defaultTier;
+          return { result: await work(sql), tier };
+        })
+        .catch((error: unknown) => {
+          throw (error as { code?: string }).code === ACCOUNT_DELETED_CODE
+            ? new AccountDeletedError()
+            : error;
+        }),
     lookupToken: async (hash) => {
       const rows = await pool<{ user_id: string; scopes: TokenScope[] }[]>`
         select user_id, scopes from app.token_lookup(${hash})

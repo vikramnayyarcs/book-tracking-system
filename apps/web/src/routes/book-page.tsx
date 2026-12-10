@@ -35,6 +35,7 @@ const statusLabel = {
   reading: "Reading",
   finished: "Finished",
   abandoned: "Abandoned",
+  want_to_read: "Want to read",
 } as const;
 
 function Skeleton({ testId }: { testId: string }) {
