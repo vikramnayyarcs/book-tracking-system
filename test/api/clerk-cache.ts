@@ -66,3 +66,13 @@ export const updateUser = (externalId: string, patch: Partial<CachedUser>) => {
   cache.users[externalId] = { ...current, ...patch } as CachedUser;
   writeCache(cache);
 };
+
+export const forgetUserId = (userId: string) => {
+  const cache = readCache();
+  for (const [externalId, user] of Object.entries(cache.users)) {
+    if (user.userId === userId) {
+      delete cache.users[externalId];
+    }
+  }
+  writeCache(cache);
+};

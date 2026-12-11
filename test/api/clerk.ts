@@ -1,5 +1,6 @@
 import {
   countRequest,
+  forgetUserId,
   isTokenUsable,
   readCache,
   updateUser,
@@ -150,11 +151,15 @@ export const clerkUserExists = async (userId: string) => {
   const response = await fetch(`${clerk}/users/${userId}`, {
     headers: { authorization: `Bearer ${secretKey}` },
   });
+  if (response.status !== 200) {
+    forgetUserId(userId);
+  }
   return response.status === 200;
 };
 
 export const deleteClerkUser = async (userId: string) => {
   countRequest();
+  forgetUserId(userId);
   await fetch(`${clerk}/users/${userId}`, {
     method: "DELETE",
     headers: { authorization: `Bearer ${secretKey}` },
