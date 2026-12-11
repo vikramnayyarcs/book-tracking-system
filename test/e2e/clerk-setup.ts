@@ -1,3 +1,6 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { clerkSetup } from "@clerk/testing/playwright";
 
 export default async function globalSetup() {
@@ -11,5 +14,19 @@ export default async function globalSetup() {
       `Web E2E tests need ${missing.join(", ")}; without them the app shows the "not set up" fallback instead of sign-in.`,
     );
   }
+  const directory = mkdtempSync(join(tmpdir(), "bt-clerk-"));
+  const file = join(directory, "cache.json");
+  writeFileSync(file, JSON.stringify({ requests: 0, users: {} }));
+  process.env["BT_CLERK_CACHE_FILE"] = file;
   await clerkSetup();
+  return () => {
+    const cache = JSON.parse(readFileSync(file, "utf8")) as {
+      requests: number;
+      users: object;
+    };
+    console.log(
+      `Clerk requests this run: ${cache.requests} for ${Object.keys(cache.users).length} users`,
+    );
+    rmSync(directory, { recursive: true, force: true });
+  };
 }
