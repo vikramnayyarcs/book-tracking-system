@@ -1,5 +1,5 @@
 begin;
-select plan(16);
+select plan(17);
 
 select is((select count(*) from app.users), 2::bigint, 'the seed creates two users');
 
@@ -8,7 +8,7 @@ select set_config('request.jwt.claims', '{"sub":"user_seed_alice","role":"authen
 
 select is((select count(*) from app.api_tokens), 1::bigint, 'seeded alice sees her token');
 select is((select count(*) from app.push_subscriptions), 1::bigint, 'seeded alice sees her push subscription');
-select is((select count(*) from app.books), 3::bigint, 'seeded alice sees her 3 books');
+select is((select count(*) from app.books), 4::bigint, 'seeded alice sees her 4 books');
 select is((select count(*) from app.sessions), 3::bigint, 'seeded alice sees her 3 sessions');
 select is((select count(*) from app.insights), 3::bigint, 'seeded alice sees her 3 insights');
 select is((select count(*) from app.reflections), 3::bigint, 'seeded alice sees her 3 reflections');
@@ -17,6 +17,12 @@ select is(
   (select count(*) from app.sessions where note_search @@ websearch_to_tsquery('english', 'habits')),
   2::bigint,
   'seeded alice finds her two notes about habits'
+);
+
+select is(
+  (select count(*) from app.books where status = 'want_to_read' and heard_from is not null),
+  1::bigint,
+  'seeded alice has one want-to-read book with a heard-from note'
 );
 
 select set_config('request.jwt.claims', '{"sub":"user_seed_bob","role":"authenticated"}', true);
