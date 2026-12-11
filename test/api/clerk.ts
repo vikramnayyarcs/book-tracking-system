@@ -1,8 +1,16 @@
+import {
+  countRequest,
+  isTokenUsable,
+  readCache,
+  updateUser,
+} from "./clerk-cache.ts";
+
 const clerk = "https://api.clerk.com/v1";
 
 const secretKey = process.env["CLERK_SECRET_KEY"] ?? "";
 
 const request = async (path: string, init: RequestInit = {}) => {
+  countRequest();
   const response = await fetch(`${clerk}${path}`, {
     ...init,
     headers: {
@@ -18,7 +26,7 @@ const request = async (path: string, init: RequestInit = {}) => {
   return (await response.json()) as unknown;
 };
 
-export const ensureUser = async (externalId: string) => {
+const lookupOrCreateUser = async (externalId: string) => {
   const found = (await request(
     `/users?external_id=${encodeURIComponent(externalId)}`,
   )) as { id: string }[];
@@ -38,16 +46,38 @@ export const ensureUser = async (externalId: string) => {
   return created.id;
 };
 
+export const ensureUser = async (externalId: string) => {
+  const cached = readCache().users[externalId];
+  if (cached !== undefined) {
+    return cached.userId;
+  }
+  const userId = await lookupOrCreateUser(externalId);
+  updateUser(externalId, { userId });
+  return userId;
+};
+
 export const sessionTokenFor = async (externalId: string) => {
   const userId = await ensureUser(externalId);
-  const session = (await request("/sessions", {
-    method: "POST",
-    body: JSON.stringify({ user_id: userId }),
-  })) as { id: string };
-  const token = (await request(`/sessions/${session.id}/tokens`, {
+  const cached = readCache().users[externalId];
+  if (
+    cached?.token !== undefined &&
+    isTokenUsable(cached.token, Date.now() / 1000)
+  ) {
+    return { userId, token: cached.token };
+  }
+  let sessionId = cached?.sessionId;
+  if (sessionId === undefined) {
+    const session = (await request("/sessions", {
+      method: "POST",
+      body: JSON.stringify({ user_id: userId }),
+    })) as { id: string };
+    sessionId = session.id;
+  }
+  const token = (await request(`/sessions/${sessionId}/tokens`, {
     method: "POST",
     body: "{}",
   })) as { jwt: string };
+  updateUser(externalId, { sessionId, token: token.jwt });
   return { userId, token: token.jwt };
 };
 
@@ -68,6 +98,7 @@ const frontend = async (
   query: URLSearchParams,
   body?: URLSearchParams,
 ) => {
+  countRequest();
   const response = await fetch(`${frontendApi}/v1${path}?${query}`, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
@@ -115,6 +146,7 @@ export const freshSessionTokenFor = async (externalId: string) => {
 };
 
 export const clerkUserExists = async (userId: string) => {
+  countRequest();
   const response = await fetch(`${clerk}/users/${userId}`, {
     headers: { authorization: `Bearer ${secretKey}` },
   });
@@ -122,6 +154,7 @@ export const clerkUserExists = async (userId: string) => {
 };
 
 export const deleteClerkUser = async (userId: string) => {
+  countRequest();
   await fetch(`${clerk}/users/${userId}`, {
     method: "DELETE",
     headers: { authorization: `Bearer ${secretKey}` },
