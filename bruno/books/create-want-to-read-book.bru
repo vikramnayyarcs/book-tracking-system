@@ -1,0 +1,31 @@
+meta {
+  name: Create want-to-read book
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/v1/books
+  body: json
+  auth: inherit
+}
+
+headers {
+  x-gateway-secret: {{process.env.BT_GATEWAY_SECRET}}
+}
+
+body:json {
+  {
+    "title": "An Invented Wishlist Book",
+    "status": "want_to_read",
+    "heardFrom": "recommended by an invented friend"
+  }
+}
+
+docs {
+  operationId: createBook
+}
+
+script:post-response {
+  bru.setVar("bookId", res.body.id);
+}

@@ -278,6 +278,10 @@ export const createSession = async (sql: Sql, input: SessionCreate) => {
   `;
   const row = inserted[0];
   if (row !== undefined) {
+    await sql`
+      update app.books set status = 'reading', started_on = ${input.date}
+      where id = ${input.bookId} and status = 'want_to_read'
+    `;
     return { kind: "created", session: toSession(row) } satisfies CreateResult;
   }
   const existing = await getSession(sql, input.id);
