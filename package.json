@@ -44,6 +44,9 @@
   "overrides": {
     "workbox-build": {
       "glob": "14.0.6"
+    },
+    "svgo": {
+      "css-what": "8.1.0"
     }
   }
 }
