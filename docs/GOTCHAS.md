@@ -2,6 +2,10 @@
 
 Log a trap the moment a debugging detour ends, so nobody (human or AI) hits it twice. Newest first.
 
+## 2026-12-13: Node 24.22.3 aborts on concurrent WebCrypto AES-GCM under MSW
+
+**On Node 24.22.3, two or more concurrent `encryptPayload` calls whose requests go through MSW's patched `fetch` kill the process with SIGABRT ("Assertion failed: errors->Empty()" in `CipherJob<AESCipherTraits>::ToResult`); this crashed the `api` job in `nudge-sender.test.ts` (#180).** It is a Node bug, not ours: the same loop is clean with real `fetch`, with sends one at a time, and on Node 24.24.0 and 26.15.0. Vitest already runs tests in forked processes (`forks` is the default), so changing `pool` does not help. Fix: `.nvmrc` and `scripts/cloud-setup.sh` pin Node 24.24.0. Pin an exact version in `.nvmrc`, because `24` lets setup-node use whatever 24.x the runner has cached.
+
 ## 2026-12-01: a plain `<a href>` in the PWA reloads the whole app
 
 **The empty-shelf "Add a book" used `<a href="/books/new">`, so it did a full page load and dropped in-memory state; nothing failed, so only a QA run found it (#218).** Use the router `Link` for every in-app route, and prove it in Playwright by setting a `window` marker before the click and checking it survives.
