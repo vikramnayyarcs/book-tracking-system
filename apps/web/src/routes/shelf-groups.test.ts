@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { type Book, groupShelf, statusPatch } from "./shelf-groups.ts";
+import {
+  type Book,
+  groupShelf,
+  statusPatch,
+  wantToRead,
+} from "./shelf-groups.ts";
 
 function book(over: Partial<Book>) {
   return {
@@ -54,12 +59,30 @@ describe("groupShelf", () => {
     expect(sections[1]?.books.map((b) => b.id)).toEqual(["d", "e"]);
   });
 
+  it("leaves want-to-read books out of the sections", () => {
+    const books = [
+      book({ id: "w", status: "want_to_read" }),
+      book({ id: "r", status: "reading" }),
+    ];
+    expect(groupShelf(books).flatMap((s) => s.books.map((b) => b.id))).toEqual([
+      "r",
+    ]);
+    expect(wantToRead(books).map((b) => b.id)).toEqual(["w"]);
+  });
+
   it("returns no sections for an empty shelf", () => {
     expect(groupShelf([])).toEqual([]);
   });
 });
 
 describe("statusPatch", () => {
+  it("sets the start date when a want-to-read book starts", () => {
+    expect(statusPatch("want_to_read", "reading", "2026-12-05")).toEqual({
+      status: "reading",
+      startedOn: "2026-12-05",
+    });
+  });
+
   it("dates a book finished today", () => {
     expect(statusPatch("reading", "finished", "2026-11-22")).toEqual({
       status: "finished",

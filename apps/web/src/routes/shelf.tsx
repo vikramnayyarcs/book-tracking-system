@@ -1,13 +1,16 @@
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { useBooks, useUpdateBookStatus } from "../api/hooks.ts";
 import { useOnline } from "../ui/online.ts";
 import { Button } from "../ui/button.tsx";
+import { ChoiceGroup } from "../ui/choice-group.tsx";
 import { StatusSelect } from "../ui/status-select.tsx";
 import {
   type Book,
   type BookStatus,
   groupShelf,
   statusPatch,
+  wantToRead,
 } from "./shelf-groups.ts";
 
 const statusOptions = [
@@ -113,6 +116,58 @@ function BookCard({
   );
 }
 
+function WantRow({ book, online }: { book: Book; online: boolean }) {
+  const update = useUpdateBookStatus();
+  return (
+    <li className="flex items-center gap-md border-b border-dashed border-border py-sm">
+      <Cover book={book} size="row" />
+      <div className="flex min-w-0 flex-1 flex-col gap-sm">
+        <div className="flex flex-col gap-xs">
+          <h3 className="font-serif text-base font-semibold tracking-tight">
+            <Link
+              to="/books/$bookId"
+              params={{ bookId: book.id }}
+              className="underline outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              {book.title}
+            </Link>
+          </h3>
+          {book.author ? (
+            <p className="text-sm text-ink-muted">{book.author}</p>
+          ) : null}
+          {book.heardFrom ? (
+            <p className="text-sm text-ink-muted">Heard: {book.heardFrom}</p>
+          ) : null}
+        </div>
+        <div>
+          <Button
+            isDisabled={!online || update.isPending}
+            aria-label={`Start reading ${book.title}`}
+            onPress={() =>
+              update.mutate({
+                id: book.id,
+                body: statusPatch(book.status, "reading", today()),
+              })
+            }
+          >
+            Start reading
+          </Button>
+        </div>
+        {!online ? (
+          <p className="text-sm text-ink-muted">
+            Offline. Starting a book needs a connection.
+          </p>
+        ) : null}
+        {update.isError ? (
+          <p role="alert" className="text-sm text-danger">
+            {update.error.message}
+          </p>
+        ) : null}
+      </div>
+    </li>
+  );
+}
+
 function ShelfSkeleton() {
   return (
     <div
@@ -131,6 +186,9 @@ function ShelfSkeleton() {
 export function ShelfPage() {
   const books = useBooks();
   const online = useOnline();
+  const [view, setView] = useState("shelf");
+  const wanted = books.data ? wantToRead(books.data.items) : [];
+  const sections = books.data ? groupShelf(books.data.items) : [];
 
   return (
     <div className="flex flex-col gap-xl">
@@ -170,8 +228,44 @@ export function ShelfPage() {
           </Link>
         </div>
       ) : null}
-      {books.data
-        ? groupShelf(books.data.items).map((section) => (
+      {books.data && books.data.items.length > 0 ? (
+        <ChoiceGroup
+          label="Show"
+          choices={[
+            { id: "shelf", label: "Shelf" },
+            { id: "want", label: `Want to read (${wanted.length})` },
+          ]}
+          value={view}
+          onChange={setView}
+        />
+      ) : null}
+      {books.data && view === "want" && wanted.length === 0 ? (
+        <div className="flex flex-col items-start gap-sm">
+          <p className="text-base text-ink-muted">
+            No books to read later. Add one and choose Want to read.
+          </p>
+          <Link
+            to="/books/new"
+            className="inline-flex min-h-11 items-center rounded-md bg-accent px-md text-base font-medium text-accent-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            Add a book
+          </Link>
+        </div>
+      ) : null}
+      {books.data && view === "want" && wanted.length > 0 ? (
+        <section aria-labelledby="h-want" className="flex flex-col gap-md">
+          <h2 id="h-want" className="border-b border-border pb-xs text-lg">
+            Want to read
+          </h2>
+          <ul className="flex flex-col gap-md">
+            {wanted.map((b) => (
+              <WantRow key={b.id} book={b} online={online} />
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {books.data && view === "shelf"
+        ? sections.map((section) => (
             <section
               key={section.key}
               aria-labelledby={`h-${section.key}`}

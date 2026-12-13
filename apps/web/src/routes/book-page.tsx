@@ -9,7 +9,8 @@ import {
   useBookSessions,
   useRegenerateSummary,
 } from "../api/book-hooks.ts";
-import { useMe } from "../api/hooks.ts";
+import { useMe, useUpdateBookStatus } from "../api/hooks.ts";
+import { statusPatch } from "./shelf-groups.ts";
 import { useBook } from "../api/session-hooks.ts";
 import { useOnline } from "../ui/online.ts";
 import {
@@ -37,6 +38,53 @@ const statusLabel = {
   abandoned: "Abandoned",
   want_to_read: "Want to read",
 } as const;
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+function today() {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function StartReading({ id }: { id: string }) {
+  const update = useUpdateBookStatus();
+  const online = useOnline();
+  return (
+    <div className="flex flex-col items-start gap-sm">
+      <div className="flex flex-wrap gap-sm">
+        <Button
+          variant="primary"
+          isDisabled={!online || update.isPending}
+          onPress={() =>
+            update.mutate({
+              id,
+              body: statusPatch("want_to_read", "reading", today()),
+            })
+          }
+        >
+          Start reading
+        </Button>
+        <Link
+          to="/books/$bookId/log"
+          params={{ bookId: id }}
+          className={secondaryLink}
+        >
+          Log session
+        </Link>
+      </div>
+      {!online ? (
+        <p className="text-sm text-ink-muted">
+          Offline. Starting a book needs a connection.
+        </p>
+      ) : null}
+      {update.isError ? (
+        <p role="alert" className="text-sm text-danger">
+          {update.error.message}
+        </p>
+      ) : null}
+    </div>
+  );
+}
 
 function Skeleton({ testId }: { testId: string }) {
   return (
@@ -313,7 +361,11 @@ export function BookPage() {
           <p className="text-base text-ink-muted">{data.author}</p>
         ) : null}
         <p className="text-sm text-ink-muted">{statusLabel[data.status]}</p>
+        {data.heardFrom ? (
+          <p className="text-sm text-ink-muted">Heard: {data.heardFrom}</p>
+        ) : null}
       </div>
+      {data.status === "want_to_read" ? <StartReading id={id} /> : null}
       {data.status === "reading" ? (
         <div className="flex flex-wrap gap-sm">
           <Link

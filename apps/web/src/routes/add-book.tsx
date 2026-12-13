@@ -43,6 +43,7 @@ function Cover({ url, title }: { url: string; title: string }) {
 const whenChoices = [
   { id: "now", label: "Reading it now" },
   { id: "past", label: "Finished before" },
+  { id: "later", label: "Want to read" },
 ];
 
 function ConfirmBook({
@@ -66,10 +67,13 @@ function ConfirmBook({
     const problem = draftError(draft);
     setShownError(problem);
     if (problem) return;
-    create.mutate(bookBody(draft), {
-      onSuccess: (book) =>
-        void navigate({ to: "/books/$bookId", params: { bookId: book.id } }),
-    });
+    create.mutate(
+      bookBody(draft, when === "later" ? "want_to_read" : "reading"),
+      {
+        onSuccess: (book) =>
+          void navigate({ to: "/books/$bookId", params: { bookId: book.id } }),
+      },
+    );
   };
 
   return (
@@ -104,6 +108,13 @@ function ConfirmBook({
         value={when}
         onChange={setWhen}
       />
+      {when === "later" ? (
+        <TextField
+          label="Where did you hear of it? (optional)"
+          value={draft.heardFrom}
+          onChange={set("heardFrom")}
+        />
+      ) : null}
       {when === "past" ? (
         <PastBookSection draft={draft} onCancel={onCancel} />
       ) : (
@@ -129,7 +140,7 @@ function ConfirmBook({
               isDisabled={!online || create.isPending}
               onPress={submit}
             >
-              Add to shelf
+              {when === "later" ? "Add to want to read" : "Add to shelf"}
             </Button>
             <Button onPress={onCancel}>Start again</Button>
           </div>

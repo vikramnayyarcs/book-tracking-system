@@ -79,7 +79,7 @@ export function pastBookBody(
   finish: { finishedOn: string; precision: FinishPrecision },
 ) {
   const body: BookCreate = {
-    ...bookBody(draft),
+    ...bookBody(draft, "reading"),
     status: "finished",
     finishedOn: finish.finishedOn,
     finishedPrecision: finish.precision,
