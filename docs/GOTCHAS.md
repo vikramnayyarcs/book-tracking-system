@@ -2,6 +2,10 @@
 
 Log a trap the moment a debugging detour ends, so nobody (human or AI) hits it twice. Newest first.
 
+## 2026-12-13: GitHub blocks `pull_request_target` in public repositories
+
+**Since 2026-12-02, every `pull_request_target` run in a public repository ends in `startup_failure` unless an Actions event policy allows it, so PR risk stopped labelling PRs with no error in our code.** The GitHub Terraform provider (6.13.0) cannot set event policies, and settings change only through Terraform, so `pr-risk.yml` now runs on `workflow_run` after CI, which also runs the workflow from `main`. Do not add new `pull_request_target` workflows.
+
 ## 2026-12-13: Node 24.22.3 aborts on concurrent WebCrypto AES-GCM under MSW
 
 **On Node 24.22.3, two or more concurrent `encryptPayload` calls whose requests go through MSW's patched `fetch` kill the process with SIGABRT ("Assertion failed: errors->Empty()" in `CipherJob<AESCipherTraits>::ToResult`); this crashed the `api` job in `nudge-sender.test.ts` (#180).** It is a Node bug, not ours: the same loop is clean with real `fetch`, with sends one at a time, and on Node 24.24.0 and 26.15.0. Vitest already runs tests in forked processes (`forks` is the default), so changing `pool` does not help. Fix: `.nvmrc` and `scripts/cloud-setup.sh` pin Node 24.24.0. Pin an exact version in `.nvmrc`, because `24` lets setup-node use whatever 24.x the runner has cached.
