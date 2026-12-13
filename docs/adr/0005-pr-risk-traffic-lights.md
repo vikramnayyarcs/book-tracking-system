@@ -13,7 +13,7 @@ Unattended runs (ADR 0004) open many PRs; the owner reviews and merges each one.
 
 ### Who decides
 
-A GitHub workflow decides a PR's colour from fixed rules: which files it touches and how many lines change. The session that wrote the PR has no say. The workflow runs on `pull_request_target`, so it always uses the rules on `main`, and it never checks out or runs the PR's code; a PR cannot change the rules that judge it.
+A GitHub workflow decides a PR's colour from fixed rules: which files it touches and how many lines change. The session that wrote the PR has no say. The workflow runs on `workflow_run` after CI completes (it ran on `pull_request_target` until GitHub blocked that event in public repositories on 2026-12-02), so it always uses the workflow and rules on `main`, and it never checks out or runs the PR's code; a PR cannot change the rules that judge it.
 
 ### The rules
 
