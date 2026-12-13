@@ -99,7 +99,9 @@ jobs:
       - name: Did the web app change?
         id: changed
         run: |
-          if git diff --quiet "origin/${{ github.base_ref }}...HEAD" -- apps/web packages/core packages/api-contract supabase test/e2e playwright.web.config.ts .github/workflows/ci.yml .github/actions/local-stack package.json; then
+          if git diff --quiet "origin/${{ github.base_ref }}...HEAD" -- apps/web packages/core packages/api-contract supabase test/e2e playwright.web.config.ts .github/workflows/ci.yml .github/actions/local-stack package.json \
+            ':(exclude,glob)apps/web/**/*.test.ts' ':(exclude,glob)apps/web/**/*.test.tsx' ':(exclude,glob)packages/core/**/*.test.ts' \
+            ':(exclude)packages/core/evals' ':(exclude)supabase/tests'; then
             echo "web=false" >> "$GITHUB_OUTPUT"
             echo "No web changes; skipping."
           else
@@ -153,18 +155,35 @@ jobs:
     if: github.event_name == 'pull_request'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Is there anything to film?
+        id: changed
+        run: |
+          if git diff --quiet "origin/${{ github.base_ref }}...HEAD" -- apps/web apps/site packages/api-contract test/e2e/demo docs/videos scripts/video playwright.config.ts playwright.web.config.ts \
+            ':(exclude,glob)apps/**/*.test.ts' ':(exclude,glob)apps/**/*.test.tsx' ':(exclude,glob)scripts/video/*.test.ts'; then
+            echo "video=false" >> "$GITHUB_OUTPUT"
+            echo "No user-facing changes; no videos to record."
+          else
+            echo "video=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.changed.outputs.video == 'true'
         with:
           node-version-file: .nvmrc
           cache: npm
 
       - run: npm ci
+        if: steps.changed.outputs.video == 'true'
 
       - name: Lint the narration scripts
+        if: steps.changed.outputs.video == 'true'
         run: node scripts/video/lint-script.ts docs/videos/*.txt
 
       - name: Install ffmpeg, Piper and Chromium
+        if: steps.changed.outputs.video == 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ffmpeg
@@ -173,6 +192,7 @@ jobs:
           npx playwright install --with-deps chromium
 
       - name: Download the voice
+        if: steps.changed.outputs.video == 'true'
         id: voice
         run: |
           voice="$RUNNER_TEMP/voice"
@@ -185,14 +205,17 @@ jobs:
           echo "model=$voice/${name}.onnx" >> "$GITHUB_OUTPUT"
 
       - uses: ./.github/actions/local-stack
+        if: steps.changed.outputs.video == 'true'
         with:
           clerk-issuer: ${{ vars.DEV_CLERK_FRONTEND_API_URL }}
           clerk-secret-key: ${{ secrets.DEV_CLERK_SECRET_KEY }}
 
       - name: Record the site demo
+        if: steps.changed.outputs.video == 'true'
         run: PW_VIDEO=on npx playwright test --trace off --output test-results/site
 
       - name: Record the app demos
+        if: steps.changed.outputs.video == 'true'
         env:
           PW_VIDEO: "on"
           PW_SUITE: demo
@@ -210,6 +233,7 @@ jobs:
           done
 
       - name: Record the API request logs
+        if: steps.changed.outputs.video == 'true'
         env:
           API_LOG_DIR: ${{ runner.temp }}/api-logs
           GATEWAY_SECRET: ci-gateway-secret
@@ -219,6 +243,7 @@ jobs:
         run: npx vitest run --config vitest.api.config.ts test/api/books.test.ts test/api/sessions.test.ts test/api/processing.test.ts
 
       - name: Build the explainer videos
+        if: steps.changed.outputs.video == 'true'
         env:
           PIPER_BIN: ${{ runner.temp }}/piper/bin/piper
         run: |
@@ -239,10 +264,11 @@ jobs:
           done
 
       - name: Stop the stack
-        if: always()
+        if: always() && steps.changed.outputs.video == 'true'
         run: npx supabase stop --no-backup
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.changed.outputs.video == 'true'
         id: upload
         with:
           name: pr-videos
@@ -250,6 +276,7 @@ jobs:
           retention-days: 30
 
       - name: Link the videos
+        if: steps.changed.outputs.video == 'true'
         run: echo "Videos, built from seeded test data only - ${{ steps.upload.outputs.artifact-url }}" >> "$GITHUB_STEP_SUMMARY"
 
   database:
