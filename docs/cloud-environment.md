@@ -55,7 +55,7 @@ Expected:
 
 - `gitleaks version`: 8.30.1
 - `terraform version`: Terraform v1.17.1. A refused connection to `checkpoint-api.hashicorp.com` is only the update check and does no harm.
-- `node --version`: v24.22.3
+- `node --version`: v24.24.0
 - `docker info`: a server version (29.10.0 when last checked). If it fails, read `/tmp/dockerd.log`.
 - `npm test`: all tests pass.
 - `gh pr merge 1`: blocked by the `block-merges` hook before it runs.
