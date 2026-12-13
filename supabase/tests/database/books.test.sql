@@ -1,5 +1,5 @@
 begin;
-select plan(9);
+select plan(14);
 
 create function pg_temp.affected(statement text)
 returns bigint
@@ -65,6 +65,38 @@ select throws_ok(
   '23514',
   null,
   'a finish date needs a precision'
+);
+
+select lives_ok(
+  $$insert into app.books (title, status, heard_from)
+    values ('Wanted invented book', 'want_to_read', 'seen in an invented bookshop')$$,
+  'alice can add a want-to-read book with a heard-from note'
+);
+
+select throws_ok(
+  $$insert into app.books (title, status, started_on)
+    values ('Dated wish', 'want_to_read', '2026-01-01')$$,
+  '23514',
+  null,
+  'a want-to-read book has no start date'
+);
+
+select throws_ok(
+  $$insert into app.books (title, heard_from) values ('Long source', repeat('x', 201))$$,
+  '23514',
+  null,
+  'heard_from is at most 200 characters'
+);
+
+select is(
+  pg_temp.affected($$update app.books set heard_from = 'Hijacked' where user_id = 'bob'$$),
+  0::bigint,
+  'alice cannot change bob''s heard_from'
+);
+
+select lives_ok(
+  $$update app.books set status = 'reading', started_on = '2026-12-05' where title = 'Wanted invented book'$$,
+  'alice can start reading her want-to-read book'
 );
 
 select set_config('request.jwt.claims', '{"sub":"bob","role":"authenticated"}', true);
