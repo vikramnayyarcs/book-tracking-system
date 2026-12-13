@@ -86,6 +86,7 @@ export const getStats = async (sql: Sql, now: Date) => {
            count(i.id) filter (where i.kind = 'quote')::int as quotes
     from app.books b
     left join app.insights i on i.book_id = b.id
+    where b.status <> 'want_to_read'
     group by b.id, b.title, b.created_at
     order by count(i.id) desc, b.created_at, b.id
   `;

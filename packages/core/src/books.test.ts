@@ -69,4 +69,34 @@ describe("parseBookFields", () => {
   it("rejects an empty update", () => {
     expect(parseBookFields({}, "update").ok).toBe(false);
   });
+
+  it("accepts a want-to-read book with a heard-from note", () => {
+    expect(
+      parseBookFields(
+        { title: "Invented", status: "want_to_read", heardFrom: "a friend" },
+        "create",
+      ),
+    ).toEqual({
+      ok: true,
+      fields: {
+        title: "Invented",
+        status: "want_to_read",
+        heardFrom: "a friend",
+      },
+    });
+  });
+
+  it("rejects dates on a want-to-read book and a long heardFrom", () => {
+    expect(
+      parseBookFields(
+        { title: "x", status: "want_to_read", startedOn: "2026-01-01" },
+        "create",
+      ).ok,
+    ).toBe(false);
+    expect(
+      parseBookFields({ title: "x", heardFrom: "a".repeat(201) }, "create").ok,
+    ).toBe(false);
+    expect(parseBookFields({ heardFrom: null }, "update").ok).toBe(true);
+    expect(parseBookFields({ heardFrom: null }, "create").ok).toBe(false);
+  });
 });
