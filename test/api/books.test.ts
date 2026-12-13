@@ -117,6 +117,71 @@ describe("books", () => {
     expect(problem.code).toBe("validation_failed");
   });
 
+  it("adds a want-to-read book with heardFrom and starts it by patch", async () => {
+    const created = await createBook(alice, {
+      title: "Invented books test wish",
+      status: "want_to_read",
+      heardFrom: "recommended by an invented friend",
+    });
+    expect(created.status).toBe(201);
+    const book = (await expectMatchesContract(created, "POST", "/books")) as {
+      id: string;
+    };
+    expect(book).toMatchObject({
+      status: "want_to_read",
+      heardFrom: "recommended by an invented friend",
+      startedOn: null,
+    });
+    const listed = await call("/books?status=want_to_read", {
+      headers: as(alice),
+    });
+    const list = (await expectMatchesContract(listed, "GET", "/books")) as {
+      items: { id: string }[];
+    };
+    expect(list.items.map((item) => item.id)).toContain(book.id);
+    const started = await call(`/books/${book.id}`, {
+      method: "PATCH",
+      headers: as(alice),
+      json: { status: "reading", startedOn: "2026-12-05" },
+    });
+    expect(
+      await expectMatchesContract(started, "PATCH", "/books/{id}"),
+    ).toMatchObject({ status: "reading", startedOn: "2026-12-05" });
+  });
+
+  it("rejects dates on a want-to-read book", async () => {
+    const response = await createBook(alice, {
+      title: "Invented books test dated wish",
+      status: "want_to_read",
+      startedOn: "2026-12-05",
+    });
+    expect(response.status).toBe(400);
+  });
+
+  it("starts a want-to-read book when a session is logged on it", async () => {
+    const created = await createBook(alice, {
+      title: "Invented books test wish session",
+      status: "want_to_read",
+    });
+    const book = (await created.json()) as { id: string };
+    const session = await call("/sessions", {
+      method: "POST",
+      headers: as(alice),
+      json: {
+        id: crypto.randomUUID(),
+        bookId: book.id,
+        date: "2026-12-04",
+        noteText: "Invented note",
+      },
+    });
+    expect(session.status).toBe(201);
+    const got = await call(`/books/${book.id}`, { headers: as(alice) });
+    expect(await got.json()).toMatchObject({
+      status: "reading",
+      startedOn: "2026-12-04",
+    });
+  });
+
   it("requires a token", async () => {
     const response = await call("/books");
     expect(response.status).toBe(401);
